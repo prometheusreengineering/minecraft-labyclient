@@ -101,9 +101,7 @@ class MixinAuditTest {
                 handlersOf(mixins + "labymodnet.MixinDefaultLabyModNetService"));
         assertEquals(Collections.singletonList("prometheus$reapply"), handlersOf(mixins + "main.user.MixinDefaultGameUser"));
         String screens = mixins + "client.gui.screen.activity.activities.";
-        assertEquals(Arrays.asList("prometheus$play", "prometheus$refresh", "prometheus$stop"),
-                handlersOf(screens + "ingame.emote.MixinEmoteWheelOverlay"));
-        assertEquals(Collections.singletonList("prometheus$play"), handlersOf(screens + "palette.MixinEmoteSource"));
+        assertEquals(Collections.singletonList("prometheus$playEmote"), handlersOf(mixins + "labyconnect.session.MixinDefaultLabyConnectSession"));
         assertEquals(Collections.singletonList("prometheus$refresh"), handlersOf(screens + "labymod.child.player.MixinEmotesActivity"));
         assertEquals(Collections.singletonList("prometheus$refresh"), handlersOf(mixins + "main.user.shop.item.MixinCosmeticIndexService"));
     }
@@ -133,5 +131,17 @@ class MixinAuditTest {
         assertTrue(IMixinConfigPlugin.class.isAssignableFrom(plugin), "the plugin lifts the transform exclusion and audits the injections");
         assertFalse(plugin.getName().startsWith(config.get("package").getAsString() + "."),
                 "classes in the mixin package can't be loaded directly");
+    }
+
+    @Test
+    void theRuntimeCheckFindsEveryMixinAndItsTarget() throws Exception {
+        List<String> mixins = MixinAudit.mixins();
+        assertFalse(mixins.isEmpty());
+        for (String mixin : mixins) {
+            assertTrue(mixin.startsWith(MixinAudit.MIXINS), mixin);
+            assertNotNull(getClass().getClassLoader().getResource(MixinAudit.targetOf(mixin).replace('.', '/') + ".class"), mixin);
+        }
+        assertEquals("net.labymod.core.labymodnet.DefaultLabyModNetService",
+                MixinAudit.targetOf(MixinAudit.MIXINS + "net.labymod.core.labymodnet.MixinDefaultLabyModNetService"));
     }
 }

@@ -4,9 +4,8 @@
     "compatibilityLevel": "JAVA_8",
     "plugin": "ing.prometheusreengineer.minecraft.labyclient.MixinAudit",
     "mixins": [
-        "net.labymod.core.client.gui.screen.activity.activities.ingame.emote.MixinEmoteWheelOverlay",
         "net.labymod.core.client.gui.screen.activity.activities.labymod.child.player.MixinEmotesActivity",
-        "net.labymod.core.client.gui.screen.activity.activities.palette.MixinEmoteSource",
+        "net.labymod.core.labyconnect.session.MixinDefaultLabyConnectSession",
         "net.labymod.core.labymodnet.MixinDefaultLabyModNetService",
         "net.labymod.core.main.user.MixinDefaultGameUser",
         "net.labymod.core.main.user.shop.item.MixinCosmeticIndexService"

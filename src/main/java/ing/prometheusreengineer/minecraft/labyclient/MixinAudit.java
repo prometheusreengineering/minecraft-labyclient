@@ -62,21 +62,52 @@ public final class MixinAudit implements IMixinConfigPlugin {
         return true;
     }
 
-    /**
-     * Reports every target LabyMod loaded before Mixin read this config: Mixin can't change those, and only says so in
-     * the game's log ("loaded too early"), so the patch's own log names them too.
-     */
     @Override
-    public void acceptTargets(Set<String> myTargets, Set<String> otherTargets) {
+    public void acceptTargets(Set<String> myTargets, Set<String> otherTargets) {}
+
+    /** The package of the mixins, from the config; targets mirror theirs under it. */
+    static final String MIXINS = "ing.prometheusreengineer.minecraft.labyclient.mixin.";
+
+    /**
+     * Once the game runs: loads each target (a late one gets its mixins as it loads) and reports every mixin that
+     * didn't apply. LabyMod loads some of its classes before Mixin reads this config, and Mixin only says so in the
+     * game's log ("loaded too early"); this puts it in the patch's log too.
+     */
+    public static void reportUnapplied() {
         try {
-            for (String target : myTargets) {
-                if (Boolean.TRUE.equals(Exclusion.isLoaded(MixinAudit.class.getClassLoader(), target))) {
-                    Problems.report("mixins into " + target + " (labymod loaded it before prometheus)", null);
+            for (String mixin : mixins()) {
+                String target = targetOf(mixin);
+                try {
+                    Class.forName(target, false, MixinAudit.class.getClassLoader());
+                } catch (ClassNotFoundException e) {
+                    Problems.report("mixin " + simpleName(mixin) + ": no " + target, null);
+                    continue;
+                }
+                if (!Problems.wasApplied(mixin, target)) {
+                    Problems.report("mixin " + simpleName(mixin) + " (labymod loaded " + simpleName(target) + " before prometheus)", null);
                 }
             }
-        } catch (Throwable t) {
-            Problems.report("checking which targets labymod loaded early", t);
+        } catch (RuntimeException | LinkageError | java.io.IOException e) {
+            Problems.report("checking that every mixin applied", e);
         }
+    }
+
+    /** The mixins in our config, fully qualified. */
+    static @NotNull List<String> mixins() throws java.io.IOException {
+        java.io.InputStream in = MixinAudit.class.getClassLoader().getResourceAsStream("prometheus.labyclient.mixins.json");
+        if (in == null) throw new java.io.IOException("prometheus.labyclient.mixins.json not found");
+        try (java.io.Reader reader = new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)) {
+            com.google.gson.JsonObject config = com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
+            String pkg = config.get("package").getAsString();
+            List<String> names = new ArrayList<>();
+            for (com.google.gson.JsonElement e : config.getAsJsonArray("mixins")) names.add(pkg + "." + e.getAsString());
+            return names;
+        }
+    }
+
+    /** A mixin's target: the class its package and name mirror. */
+    static @NotNull String targetOf(@NotNull String mixin) {
+        return mixin.substring(MIXINS.length()).replace(".Mixin", ".");
     }
 
     @Override

@@ -69,9 +69,8 @@ class MixinTargetsTest {
         Collections.sort(mixins);
         String pkg = "ing.prometheusreengineer.minecraft.labyclient.mixin.net.labymod.core.";
         assertEquals(Arrays.asList(
-                pkg + "client.gui.screen.activity.activities.ingame.emote.MixinEmoteWheelOverlay",
                 pkg + "client.gui.screen.activity.activities.labymod.child.player.MixinEmotesActivity",
-                pkg + "client.gui.screen.activity.activities.palette.MixinEmoteSource",
+                pkg + "labyconnect.session.MixinDefaultLabyConnectSession",
                 pkg + "labymodnet.MixinDefaultLabyModNetService",
                 pkg + "main.user.MixinDefaultGameUser",
                 pkg + "main.user.shop.item.MixinCosmeticIndexService"),

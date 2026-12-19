@@ -1,6 +1,7 @@
 package ing.prometheusreengineer.minecraft.labyclient.util;
 
 import ing.prometheusreengineer.minecraft.labyclient.Logs;
+import ing.prometheusreengineer.minecraft.labyclient.MixinAudit;
 import ing.prometheusreengineer.minecraft.labyclient.Problems;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import net.labymod.api.Laby;
@@ -44,6 +45,7 @@ public final class Wardrobe {
      * LabyConnect for them again, and a profile push in that window must still find the worn unlocked cosmetics.
      */
     private static volatile @Nullable UserItems lastItems;
+    private static boolean checked;
     /** Whether the player's emote now is one the patch started, so stopping it is the patch's to do too. */
     private static volatile boolean playingLocally;
 
@@ -58,6 +60,10 @@ public final class Wardrobe {
         service = net;
         if (items == null) return;
         lastItems = items;
+        if (!checked) {
+            checked = true;
+            MixinAudit.reportUnapplied();
+        }
         int cosmetics = items.getCosmetics().size();
         int emotes = items.getEmotes().size();
         List<Cosmetic> addedCosmetics = Unlock.addCosmetics(items.getCosmetics(), cosmeticCatalog());
@@ -193,40 +199,33 @@ public final class Wardrobe {
     }
 
     /**
-     * Plays an emote for the player: an unlocked one here, as LabyConnect refuses it, any other through LabyMod's
-     * {@code playClientEmote}, which sends it to LabyConnect and plays it when echoed back.
+     * LabyMod is about to send the player's emote to LabyConnect ({@code -1} stops it). An unlocked emote plays here
+     * instead, for this player only, and so does stopping it; LabyMod's render loop still ends it on movement.
      *
-     * @return whether it plays, as {@code playClientEmote} answers (false makes LabyMod say it isn't connected)
+     * @return whether the patch handled it, so it must not reach LabyConnect
      */
-    public static boolean play(@NotNull EmoteService service, @Nullable EmoteItem emote) {
-        try {
-            if (emote != null && isUnlocked(emote.getId())) {
-                ClientPlayer player = Laby.labyAPI().minecraft().getClientPlayer();
-                if (player == null || !Laby.labyAPI().config().ingame().emotes().emotes().get()) return false;
-                service.getOrCreateAnimationStorage(player).playEmote(emote);
-                playingLocally = true;
-                Logs.REPLIES.info("emote %d (%s): played", emote.getId(), emote.getName());
-                return true;
-            }
-        } catch (RuntimeException | LinkageError t) {
-            Problems.report("playing an unlocked emote", t);
+    public static boolean playEmote(short emoteId) {
+        if (emoteId == -1) {
+            if (!playingLocally) return false;
+            playingLocally = false;
+            ClientPlayer player = Laby.labyAPI().minecraft().getClientPlayer();
+            EmoteAnimationStorage storage = player == null ? null : LabyMod.references().emoteService().getAnimationStorage(player);
+            if (storage != null) storage.requestAbort();
+            Logs.REPLIES.info("emote: stopped");
+            return true;
         }
-        return service.playClientEmote(emote);
-    }
-
-    /** Stops the player's emote: the one the patch plays, and LabyMod's (which tells LabyConnect). */
-    public static void stop(@NotNull EmoteService service) {
-        try {
-            if (playingLocally) {
-                playingLocally = false;
-                ClientPlayer player = Laby.labyAPI().minecraft().getClientPlayer();
-                EmoteAnimationStorage storage = player == null ? null : service.getAnimationStorage(player);
-                if (storage != null) storage.requestAbort();
-            }
-        } catch (RuntimeException | LinkageError t) {
-            Problems.report("stopping an unlocked emote", t);
+        if (!isUnlocked(emoteId)) {
+            playingLocally = false; // an owned one: LabyConnect plays and stops it
+            return false;
         }
-        service.stopClientEmote();
+        EmoteService emotes = LabyMod.references().emoteService();
+        EmoteItem emote = emotes.getEmote(emoteId);
+        ClientPlayer player = Laby.labyAPI().minecraft().getClientPlayer();
+        if (emote == null || player == null) return true; // nothing to play; LabyConnect would refuse it anyway
+        emotes.getOrCreateAnimationStorage(player).playEmote(emote);
+        playingLocally = true;
+        Logs.REPLIES.info("emote %d (%s): played", emote.getId(), emote.getName());
+        return true;
     }
 
     /** Whether an emote is one the patch unlocked (and LabyConnect would refuse to play). */
