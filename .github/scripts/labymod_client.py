@@ -305,6 +305,15 @@ def fetch(version, loader, root):
         vanilla["javaVersion"]["majorVersion"], root))
 
 
+def offline_uuid(name):
+    """Minecraft's id for an offline player: Java's UUID.nameUUIDFromBytes("OfflinePlayer:" + name), a version 3
+    UUID of the name's MD5 with no namespace (Python's uuid3 adds one)."""
+    digest = bytearray(hashlib.md5(("OfflinePlayer:" + name).encode("utf-8")).digest())
+    digest[6] = digest[6] & 0x0F | 0x30
+    digest[8] = digest[8] & 0x3F | 0x80
+    return uuid.UUID(bytes=bytes(digest)).hex
+
+
 def arguments(values, substitutions):
     out = []
     for value in values:
@@ -341,7 +350,7 @@ def command(root, extra):
         "library_directory": os.path.join(root, "libraries"),
         "auth_player_name": PLAYER, "version_name": version, "game_directory": game,
         "assets_root": os.path.join(root, "assets"), "assets_index_name": manifest["assetIndex"]["id"],
-        "auth_uuid": str(uuid.uuid3(uuid.NAMESPACE_DNS, "OfflinePlayer:" + PLAYER)).replace("-", ""),
+        "auth_uuid": offline_uuid(PLAYER),
         "auth_access_token": "0", "clientid": "0", "auth_xuid": "0", "user_type": "msa", "version_type": "release",
         "user_properties": "{}",
     }
