@@ -58,7 +58,7 @@ def main(argv):
             raise SystemExit("%s: %d entries in LabyMod's libraries" % (wanted, len(found)))
         save(found[0]["url"], found[0]["sha1"], os.path.join(out, wanted.split(":")[1] + ".jar"))
 
-    with open(os.path.join(out, "labymod.txt"), "w") as info:
+    with open(os.path.join(out, "labymod.txt"), "w", newline="\n") as info:
         info.write("version=%s\ncommit=%s\n" % (latest["labyModVersion"], commit))
     print("LabyMod %s (%s)" % (latest["labyModVersion"], commit))
 
