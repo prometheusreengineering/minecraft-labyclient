@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>ing.prometheusreengineer.minecraft</groupId>
+    <artifactId>prometheus</artifactId>
+    <version>1.0.0-labyclient</version>
+    <description>The Prometheus' patch for LabyMod (Laby Client).</description>
+
+    <repositories>
+        <repository>
+            <id>spongepowered-repo</id>
+            <url>https://repo.spongepowered.org/maven/</url>
+        </repository>
+        <repository>
+            <id>prometheus</id>
+            <url>https://maven.prometheusreengineer.ing/</url>
+        </repository>
+    </repositories>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.jetbrains</groupId>
+            <artifactId>annotations</artifactId>
+            <version>26.0.2</version>
+            <scope>compile</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.spongepowered</groupId>
+            <artifactId>mixin</artifactId>
+            <version>0.8.7</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.google.guava</groupId>
+            <artifactId>guava</artifactId>
+            <version>33.8.0-jre</version>
+            <scope>provided</scope>
+        </dependency>
+        <!-- LabyMod ships Gson and fastutil, whatever the Minecraft version. -->
+        <dependency>
+            <groupId>com.google.code.gson</groupId>
+            <artifactId>gson</artifactId>
+            <version>2.14.0</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>it.unimi.dsi</groupId>
+            <artifactId>fastutil</artifactId>
+            <version>8.5.18</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.ow2.asm</groupId>
+            <artifactId>asm</artifactId>
+            <version>9.9.1</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.ow2.asm</groupId>
+            <artifactId>asm-tree</artifactId>
+            <version>9.9.1</version>
+            <scope>provided</scope>
+        </dependency>
+        <!-- the Prometheus loader's core puts its copy on the game's class path -->
+        <dependency>
+            <groupId>ing.prometheusreengineer.minecraft</groupId>
+            <artifactId>minecraft-lib</artifactId>
+            <!-- compile time only: the API patches use; the game runs the core's copy -->
+            <version>1.1.1</version>
+            <scope>provided</scope>
+        </dependency>
+        <!-- Whatever LabyMod build is in lib/: .github/scripts/fetch_labymod.py puts the latest production build there,
+             with the Laby libraries the patch uses. LabyMod's jar is Java 25 bytecode, so building needs JDK 25. -->
+        <dependency>
+            <groupId>net.labymod</groupId>
+            <artifactId>labymod</artifactId>
+            <version>latest-production</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/lib/labymod.mock.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>net.laby</groupId>
+            <artifactId>labylib-cosmetics</artifactId>
+            <version>latest-production</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/lib/labylib-cosmetics.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>net.laby</groupId>
+            <artifactId>labylib-labyconnect</artifactId>
+            <version>latest-production</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/lib/labylib-labyconnect.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>5.10.3</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>true</filtering>
+            </resource>
+        </resources>
+
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <configuration>
+                    <archive>
+                        <addMavenDescriptor>false</addMavenDescriptor>
+                        <manifestFile>src/main/resources/META-INF/MANIFEST.MF</manifestFile>
+                    </archive>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.2.5</version>
+                <configuration>
+                    <!-- Nothing a test does may reach the real Prometheus folder. -->
+                    <environmentVariables>
+                        <PROMETHEUS_FOLDER>${project.build.directory}/test-prometheus</PROMETHEUS_FOLDER>
+                    </environmentVariables>
+                </configuration>
+            </plugin>
+            <!-- Unit test coverage: target/jacoco.exec, reported to target/site/jacoco (index.html, jacoco.csv).
+                 prepare-agent sets argLine, which surefire picks up. Mixin bodies only run in game, so they show as
+                 uncovered here. CI merges the Linux and Windows runs. -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>0.8.14</version>
+                <executions>
+                    <execution>
+                        <id>prepare-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>test</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+    <properties>
+        <!-- Java 8's API, as every Prometheus patch; LabyMod itself needs Java 17 or later. -->
+        <maven.compiler.release>8</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+</project>
