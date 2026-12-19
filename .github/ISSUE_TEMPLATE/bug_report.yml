@@ -33,7 +33,7 @@ body:
     id: loader
     attributes:
       label: Mod loader
-      options: [None (Laby Client only), Fabric, Forge, NeoForge]
+      options: [Fabric, Forge, NeoForge]
     validations:
       required: true
   - type: input
