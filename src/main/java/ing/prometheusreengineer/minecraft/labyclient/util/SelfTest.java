@@ -41,6 +41,7 @@ import java.util.concurrent.atomic.AtomicReference;
 public final class SelfTest {
     public static final String PROPERTY = "prometheus.labyclient.selftest";
     private static final long TIMEOUT_SECONDS = 120;
+    private static final long STABLE_MILLIS = 10000;
     private static boolean started;
 
     private SelfTest() {}
@@ -72,6 +73,10 @@ public final class SelfTest {
             }
         })) {
             Logs.SELFTEST.warn("self test: LabyMod's emote catalog never loaded");
+            return;
+        }
+        if (!settled()) {
+            Logs.SELFTEST.warn("self test: LabyMod's client user never settled");
             return;
         }
         DefaultLabyModNetService service = (DefaultLabyModNetService) LabyMod.references().labyModNetService();
@@ -168,6 +173,35 @@ public final class SelfTest {
                     cosmetic.getItemId(), cosmetic.isEnabled(), saved == null ? null : saved.enabled, wheel.size(),
                     wheel.size() > 2 ? wheel.subList(0, 2) : wheel, savedWheel == null || savedWheel.size() < 2 ? savedWheel : savedWheel.subList(0, 2));
         }
+    }
+
+    /**
+     * Waits until LabyMod's game user service has started and kept the same client user for a while. While LabyMod
+     * starts, its services reload and drop the client user for a new one, which has none of what the patch put on the
+     * old one until a profile push (CI's made-up account never gets one); a player's items come long after that.
+     */
+    private static boolean settled() throws Exception {
+        final DefaultGameUserService users = (DefaultGameUserService) LabyMod.references().gameUserService();
+        if (!waitFor(new Callable<Boolean>() {
+            @Override
+            public Boolean call() {
+                return users.isCompleted();
+            }
+        })) return false;
+        long deadline = System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(TIMEOUT_SECONDS);
+        Object user = clientUser();
+        long since = System.currentTimeMillis();
+        while (System.currentTimeMillis() < deadline) {
+            Thread.sleep(500);
+            Object now = clientUser();
+            if (now != user) {
+                user = now;
+                since = System.currentTimeMillis();
+            } else if (System.currentTimeMillis() - since >= STABLE_MILLIS) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
