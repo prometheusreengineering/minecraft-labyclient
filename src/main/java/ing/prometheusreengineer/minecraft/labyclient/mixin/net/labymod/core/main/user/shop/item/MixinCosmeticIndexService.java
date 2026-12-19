@@ -16,7 +16,7 @@ public abstract class MixinCosmeticIndexService {
     private void prometheus$refresh(CallbackInfo ci) {
         try {
             Wardrobe.refresh("cosmetic catalog");
-        } catch (Throwable t) {
+        } catch (RuntimeException | LinkageError t) {
             Problems.report("unlocking the cosmetic catalog", t);
         }
     }

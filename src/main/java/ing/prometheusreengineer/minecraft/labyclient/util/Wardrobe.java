@@ -79,7 +79,7 @@ public final class Wardrobe {
                     }
                     Logs.UNLOCK.info("%s loaded: unlocked %d more cosmetics (%d worn) and %d more emotes",
                             catalog, addedCosmetics.size(), worn(addedCosmetics), addedEmotes.size());
-                } catch (Throwable t) {
+                } catch (RuntimeException | LinkageError t) {
                     Problems.report("unlocking the " + catalog, t);
                 }
             }

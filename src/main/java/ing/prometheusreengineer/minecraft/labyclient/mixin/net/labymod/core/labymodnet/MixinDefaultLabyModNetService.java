@@ -49,7 +49,7 @@ public abstract class MixinDefaultLabyModNetService {
     private void prometheus$unlock(CallbackInfo ci) {
         try {
             Wardrobe.unlock((DefaultLabyModNetService) (Object) this, userItems);
-        } catch (Throwable t) {
+        } catch (RuntimeException | LinkageError t) {
             Problems.report("unlocking the player's items", t);
         }
     }
@@ -71,7 +71,7 @@ public abstract class MixinDefaultLabyModNetService {
             pendingRequestContent.put(requestId, request);
             ci.cancel();
             consumePacketResponse(requestId, new ChangeResponse(1));
-        } catch (Throwable t) {
+        } catch (RuntimeException | LinkageError t) {
             Problems.report("answering a change to an unlocked item", t);
         }
     }
@@ -82,7 +82,7 @@ public abstract class MixinDefaultLabyModNetService {
     private List<?> prometheus$ownedOrder(List<?> order) {
         try {
             return Wardrobe.ownedOrder(order);
-        } catch (Throwable t) {
+        } catch (RuntimeException | LinkageError t) {
             Problems.report("leaving unlocked emotes out of the emote order", t);
             return order;
         }

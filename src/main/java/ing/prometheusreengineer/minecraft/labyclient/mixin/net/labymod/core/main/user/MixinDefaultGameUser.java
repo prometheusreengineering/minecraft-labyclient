@@ -20,7 +20,7 @@ public abstract class MixinDefaultGameUser {
     private void prometheus$reapply(CallbackInfo ci) {
         try {
             Wardrobe.reapply((DefaultGameUser) (Object) this);
-        } catch (Throwable t) {
+        } catch (RuntimeException | LinkageError t) {
             Problems.report("putting the unlocked cosmetics back on", t);
         }
     }

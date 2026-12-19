@@ -41,7 +41,7 @@ public abstract class MixinEmoteService {
     private void prometheus$refresh(CallbackInfo ci) {
         try {
             Wardrobe.refresh("emote catalog");
-        } catch (Throwable t) {
+        } catch (RuntimeException | LinkageError t) {
             Problems.report("unlocking the emote catalog", t);
         }
     }
@@ -59,7 +59,7 @@ public abstract class MixinEmoteService {
             prometheus$playingLocally = true;
             cir.setReturnValue(true);
             Logs.REPLIES.info("emote %d (%s): played", emote.getId(), emote.getName());
-        } catch (Throwable t) {
+        } catch (RuntimeException | LinkageError t) {
             Problems.report("playing an unlocked emote", t);
         }
     }
@@ -72,7 +72,7 @@ public abstract class MixinEmoteService {
             ClientPlayer player = minecraft.getClientPlayer();
             EmoteAnimationStorage storage = player == null ? null : ((EmoteService) (Object) this).getAnimationStorage(player);
             if (storage != null) storage.requestAbort();
-        } catch (Throwable t) {
+        } catch (RuntimeException | LinkageError t) {
             Problems.report("stopping an unlocked emote", t);
         }
     }
