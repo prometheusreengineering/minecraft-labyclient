@@ -1,0 +1,150 @@
+package ing.prometheusreengineer.minecraft.labyclient.util;
+
+import net.labymod.core.labymodnet.models.Cosmetic;
+import net.labymod.core.labymodnet.models.Emote;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Turns LabyMod's catalogs into items the player owns. LabyConnect sends the account's items as a list of
+ * {@link Cosmetic}s and {@link Emote}s, each with its own user-item id and the catalog id it is an instance of; every
+ * catalog item missing from those lists is added with a local id. Local ids are negative ({@link #localId}), so they
+ * never clash with LabyConnect's and the patch can tell which changes to answer itself.
+ * <p>
+ * Works on LabyMod's model classes only, which are plain objects, so the tests can call it directly.
+ */
+public final class Unlock {
+    private Unlock() {}
+
+    /** A cosmetic from LabyMod's catalog (its {@code CosmeticDetails}). */
+    public static final class CatalogCosmetic {
+        final int id;
+        final String name;
+        final @Nullable String[] options;
+        final @Nullable String[] defaultData;
+        final @Nullable String category;
+        final boolean draft;
+
+        public CatalogCosmetic(int id, String name, @Nullable String[] options, @Nullable String[] defaultData, @Nullable String category, boolean draft) {
+            this.id = id;
+            this.name = name;
+            this.options = options;
+            this.defaultData = defaultData;
+            this.category = category;
+            this.draft = draft;
+        }
+    }
+
+    /** An emote from LabyMod's emote catalog (its {@code EmoteItem}). */
+    public static final class CatalogEmote {
+        final int id;
+        final String name;
+        final boolean draft;
+
+        public CatalogEmote(int id, String name, boolean draft) {
+            this.id = id;
+            this.name = name;
+            this.draft = draft;
+        }
+    }
+
+    /** The user-item id the patch gives a catalog item: negative, while LabyConnect's are positive. */
+    public static int localId(int itemId) {
+        return -itemId - 1;
+    }
+
+    /** Whether a user-item id is one of the patch's, i.e. the item is unlocked rather than owned. */
+    public static boolean isLocal(int userItemId) {
+        return userItemId < 0;
+    }
+
+    /**
+     * Adds every published catalog cosmetic the list doesn't have, as the player left it ({@link Saves}): worn or not,
+     * with its saved options or else the catalog's defaults. Drafts stay out, as LabyMod's shop hides them.
+     *
+     * @return the cosmetics added, in catalog id order
+     */
+    public static @NotNull List<Cosmetic> addCosmetics(@NotNull List<Cosmetic> cosmetics, @NotNull Collection<CatalogCosmetic> catalog) {
+        Set<Integer> have = new HashSet<>();
+        for (Cosmetic cosmetic : cosmetics) have.add(cosmetic.getItemId());
+        List<CatalogCosmetic> sorted = new ArrayList<>(catalog);
+        Collections.sort(sorted, new Comparator<CatalogCosmetic>() {
+            @Override
+            public int compare(CatalogCosmetic a, CatalogCosmetic b) {
+                return Integer.compare(a.id, b.id);
+            }
+        });
+        List<Cosmetic> added = new ArrayList<>();
+        for (CatalogCosmetic item : sorted) {
+            if (item.draft || !have.add(item.id)) continue;
+            Saves.Cosmetic saved = Saves.cosmetic(item.id);
+            String[] defaults = item.defaultData == null ? new String[0] : item.defaultData.clone();
+            String[] data = saved != null && saved.data() != null ? saved.data() : defaults.clone();
+            String[] options = item.options == null ? new String[0] : item.options.clone();
+            Cosmetic cosmetic = new Cosmetic(localId(item.id), item.id, item.name, options, data, defaults,
+                    saved != null && saved.enabled, 0, item.category, null);
+            cosmetics.add(cosmetic);
+            added.add(cosmetic);
+        }
+        return added;
+    }
+
+    /**
+     * Adds every published catalog emote the list doesn't have, ordered after the ones it has.
+     *
+     * @return the emotes added, in catalog id order
+     */
+    public static @NotNull List<Emote> addEmotes(@NotNull List<Emote> emotes, @NotNull Collection<CatalogEmote> catalog) {
+        Set<Integer> have = new HashSet<>();
+        int order = 0;
+        for (Emote emote : emotes) {
+            have.add(emote.getItemId());
+            order = Math.max(order, emote.getOrder() + 1);
+        }
+        List<CatalogEmote> sorted = new ArrayList<>(catalog);
+        Collections.sort(sorted, new Comparator<CatalogEmote>() {
+            @Override
+            public int compare(CatalogEmote a, CatalogEmote b) {
+                return Integer.compare(a.id, b.id);
+            }
+        });
+        List<Emote> added = new ArrayList<>();
+        for (CatalogEmote item : sorted) {
+            if (item.draft || !have.add(item.id)) continue;
+            Emote emote = new Emote(localId(item.id), item.id, item.name, order++, false);
+            emotes.add(emote);
+            added.add(emote);
+        }
+        return added;
+    }
+
+    /** Whether LabyConnect sent the emote as the account's own (rather than the patch adding it). */
+    public static boolean owns(@NotNull List<Emote> emotes, int emoteItemId) {
+        for (Emote emote : emotes) {
+            if (emote.getItemId() == emoteItemId && !isLocal(emote.getId())) return true;
+        }
+        return false;
+    }
+
+    /** How many of the items are the account's own, i.e. not added by the patch. */
+    public static int ownedCosmetics(@NotNull List<Cosmetic> cosmetics) {
+        int owned = 0;
+        for (Cosmetic cosmetic : cosmetics) if (!isLocal(cosmetic.getId())) owned++;
+        return owned;
+    }
+
+    /** How many of the emotes are the account's own, i.e. not added by the patch. */
+    public static int ownedEmotes(@NotNull List<Emote> emotes) {
+        int owned = 0;
+        for (Emote emote : emotes) if (!isLocal(emote.getId())) owned++;
+        return owned;
+    }
+}

@@ -1,0 +1,16 @@
+{
+    "required": false,
+    "package": "ing.prometheusreengineer.minecraft.labyclient.mixin",
+    "compatibilityLevel": "JAVA_8",
+    "plugin": "ing.prometheusreengineer.minecraft.labyclient.MixinAudit",
+    "mixins": [
+        "net.labymod.core.labymodnet.MixinDefaultLabyModNetService",
+        "net.labymod.core.main.user.MixinDefaultGameUser",
+        "net.labymod.core.main.user.shop.emote.MixinEmoteService",
+        "net.labymod.core.main.user.shop.item.MixinCosmeticIndexService"
+    ],
+    "injectors": {
+        "defaultRequire": 0
+    },
+    "minVersion": "0.8.0"
+}
