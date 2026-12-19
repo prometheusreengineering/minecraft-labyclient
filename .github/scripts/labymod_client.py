@@ -45,14 +45,29 @@ LOADERS = {"fabric": "labyfabric", "forge": "labyforge", "neoforge": "labyneofor
 PLAYER = "Prometheus"
 
 
+# Google's mirror of Maven Central, tried first: Central answers CI's runners with 429 at times, even after retries.
+CENTRAL = ("https://repo.maven.apache.org/maven2/", "https://repo1.maven.org/maven2/")
+CENTRAL_MIRROR = "https://maven-central.storage-download.googleapis.com/maven2/"
+
+
 def request(url):
-    for attempt in range(6):
+    for prefix in CENTRAL:
+        if url.startswith(prefix):
+            try:
+                return get(CENTRAL_MIRROR + url[len(prefix):], 2)
+            except SystemExit as error:
+                print("%s; trying Maven Central" % error, file=sys.stderr)
+    return get(url, 6)
+
+
+def get(url, attempts):
+    for attempt in range(attempts):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": USER_AGENT}),
                                         timeout=120) as response:
                 return response.read()
         except OSError as error:
-            if attempt == 5:
+            if attempt == attempts - 1:
                 raise SystemExit("cannot download %s: %s" % (url, error))
             time.sleep(10 * (attempt + 1))
 
@@ -288,6 +303,8 @@ def fetch(version, loader, root):
     if logging:
         jobs.append((logging["url"], logging["sha1"], os.path.join(root, "assets", "log_configs", logging["id"])))
 
+    # Some files are listed twice (assets share objects): two threads writing one .part would race.
+    jobs = list({job[2]: job for job in jobs}.values())
     with ThreadPoolExecutor(16) as pool:
         list(pool.map(lambda job: save(*job), jobs))
 
@@ -303,6 +320,7 @@ def fetch(version, loader, root):
                 url = dependency["repo"].rstrip("/") + "/" + path
                 maven.append((url, request(url + ".sha1").decode().split()[0],
                               os.path.join(libraries_dir, *path.split("/"))))
+    maven = list({job[2]: job for job in maven}.values())
     with ThreadPoolExecutor(8) as pool:
         list(pool.map(lambda job: save(*job), maven))
 
