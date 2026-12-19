@@ -146,6 +146,24 @@ public final class Unlock {
         return wheel;
     }
 
+    /** LabyMod's group for LabyMod+ subscribers ({@code Group.LABYMOD_PLUS_IDENTIFIER}). */
+    public static final int LABYMOD_PLUS = 10;
+
+    /**
+     * The player's groups with LabyMod+ among them, so {@code GameUserData.hasLabyModPlus()} answers true. LabyMod
+     * shows the first group as the player's rank (group 0, the default, when there's none), so LabyMod+ goes last, after
+     * a default group when the list is empty: the rank shown stays the account's own.
+     *
+     * @return null when the groups have LabyMod+ already
+     */
+    public static @Nullable List<Integer> withLabyModPlus(@NotNull List<Integer> groups) {
+        if (groups.contains(LABYMOD_PLUS)) return null;
+        List<Integer> plus = new ArrayList<>(groups);
+        if (plus.isEmpty()) plus.add(0);
+        plus.add(LABYMOD_PLUS);
+        return plus;
+    }
+
     /** Whether LabyConnect sent the emote as the account's own (rather than the patch adding it). */
     public static boolean owns(@NotNull List<Emote> emotes, int emoteItemId) {
         for (Emote emote : emotes) {

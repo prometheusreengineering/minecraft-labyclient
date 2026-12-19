@@ -124,4 +124,11 @@ class UnlockTest {
         assertEquals(Arrays.asList(5, 6, 2), Unlock.wheel(new ArrayList<Integer>(), emotes), "then the emotes' own order");
         assertEquals(Arrays.asList(99, 5, 6, 2), Unlock.wheel(Arrays.asList(99), emotes), "an id it doesn't know stays");
     }
+
+    @Test
+    void labyModPlusGoesLastSoTheShownRankStays() {
+        assertEquals(Arrays.asList(0, Unlock.LABYMOD_PLUS), Unlock.withLabyModPlus(new ArrayList<Integer>()), "no groups: still shown as default");
+        assertEquals(Arrays.asList(5, 0, Unlock.LABYMOD_PLUS), Unlock.withLabyModPlus(Arrays.asList(5, 0)), "the first group is the rank shown");
+        assertNull(Unlock.withLabyModPlus(Arrays.asList(5, Unlock.LABYMOD_PLUS)), "a subscriber's groups stay as they are");
+    }
 }

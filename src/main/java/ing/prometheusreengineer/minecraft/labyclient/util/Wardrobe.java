@@ -20,6 +20,7 @@ import net.labymod.core.labymodnet.models.UserItems;
 import net.labymod.core.main.LabyMod;
 import net.labymod.core.main.user.DefaultGameUser;
 import net.labymod.core.main.user.DefaultGameUserService;
+import net.labymod.core.main.user.group.GroupIdentifier;
 import net.labymod.core.main.user.shop.cosmetic.CosmeticDefinition;
 import net.labymod.core.main.user.shop.emote.EmoteService;
 import net.labymod.core.main.user.shop.emote.animation.EmoteAnimationStorage;
@@ -77,7 +78,10 @@ public final class Wardrobe {
             public void run() {
                 try {
                     GameUser user = clientUser();
-                    if (user instanceof DefaultGameUser) fillWheel((DefaultGameUser) user, unlocked);
+                    if (user instanceof DefaultGameUser) {
+                        grantLabyModPlus((DefaultGameUser) user);
+                        fillWheel((DefaultGameUser) user, unlocked);
+                    }
                 } catch (RuntimeException | LinkageError t) {
                     Problems.report("putting the unlocked emotes on the emote wheel", t);
                 }
@@ -131,6 +135,7 @@ public final class Wardrobe {
      */
     public static void reapply(@NotNull DefaultGameUser user) {
         if (user != clientUser()) return;
+        grantLabyModPlus(user);
         UserItems items = lastItems;
         if (items == null) return; // LabyConnect hasn't sent the items yet: nothing unlocked so far
         int worn = 0;
@@ -141,6 +146,22 @@ public final class Wardrobe {
         }
         fillWheel(user, items);
         Logs.UNLOCK.info("profile: put %d unlocked cosmetics back on, and the emote wheel", worn);
+    }
+
+    /**
+     * Gives the client LabyMod+ as LabyMod checks it ({@code GameUserData.hasLabyModPlus()}: the emote wheel's pages,
+     * the player's own LabyMod+ status), without changing the rank shown. LabyMod's servers enforce the rest of
+     * LabyMod+ (world sharing slots, party seats), which this doesn't touch.
+     */
+    private static void grantLabyModPlus(DefaultGameUser user) {
+        List<Integer> ids = new ArrayList<>();
+        for (GroupIdentifier group : user.getUserData().getGroups()) ids.add(group == null ? null : group.getIdentifier());
+        List<Integer> plus = Unlock.withLabyModPlus(ids);
+        if (plus == null) return;
+        List<GroupIdentifier> groups = new ArrayList<>();
+        for (Integer id : plus) groups.add(id == null ? null : new GroupIdentifier(id));
+        user.getUserData().setGroups(groups);
+        Logs.UNLOCK.info("labymod+: granted (groups %s)", plus);
     }
 
     /**

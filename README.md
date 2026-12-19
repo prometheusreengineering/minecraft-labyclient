@@ -23,6 +23,8 @@ load it.
 
 - **Every cosmetic and emote unlocked**: everything in LabyMod's shop shows in your wardrobe and emote screens, ready to
   wear, customize and put on your emote wheel.
+- **LabyMod+ in your game**: every page of the emote wheel, without changing the rank shown on your name. Features
+  LabyMod's servers enforce (world sharing slots, party seats) stay as your account has them.
 - **What you wear is saved**: the unlocked cosmetics you wear, their options and your emote wheel stay on this computer
   across restarts, since LabyMod's servers only save items you own. Items you own keep syncing as usual.
 - **Safe across LabyMod updates**: if an update changes something Prometheus hooks into, that part is skipped instead
