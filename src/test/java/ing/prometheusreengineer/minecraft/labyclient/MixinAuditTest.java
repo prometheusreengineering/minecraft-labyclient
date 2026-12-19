@@ -144,4 +144,16 @@ class MixinAuditTest {
         assertEquals("net.labymod.core.labymodnet.DefaultLabyModNetService",
                 MixinAudit.targetOf(MixinAudit.MIXINS + "net.labymod.core.labymodnet.MixinDefaultLabyModNetService"));
     }
+
+    @Test
+    void aClassLabyModCachedWithTheMixinsInItCountsAsApplied() {
+        assertTrue(MixinAudit.hasHandlers(Cached.class), "Mixin's renamed handler");
+        assertFalse(MixinAudit.hasHandlers(String.class));
+    }
+
+    /** What LabyMod's transform cache holds: the target with Mixin's handlers merged in. */
+    @SuppressWarnings("unused")
+    private static final class Cached {
+        private void handler$zzc000$prometheus$answer() {}
+    }
 }

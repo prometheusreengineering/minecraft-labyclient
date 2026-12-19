@@ -77,19 +77,33 @@ public final class MixinAudit implements IMixinConfigPlugin {
         try {
             for (String mixin : mixins()) {
                 String target = targetOf(mixin);
+                Class<?> loaded;
                 try {
-                    Class.forName(target, false, MixinAudit.class.getClassLoader());
+                    loaded = Class.forName(target, false, MixinAudit.class.getClassLoader());
                 } catch (ClassNotFoundException e) {
                     Problems.report("mixin " + simpleName(mixin) + ": no " + target, null);
                     continue;
                 }
-                if (!Problems.wasApplied(mixin, target)) {
+                if (!Problems.wasApplied(mixin, target) && !hasHandlers(loaded)) {
                     Problems.report("mixin " + simpleName(mixin) + " (labymod loaded " + simpleName(target) + " before prometheus)", null);
                 }
             }
         } catch (RuntimeException | LinkageError | java.io.IOException e) {
             Problems.report("checking that every mixin applied", e);
         }
+    }
+
+    /**
+     * Whether the class has this patch's injected handlers. LabyMod caches the classes it transformed and loads them
+     * from that cache on later launches, our mixins already in them: Mixin then never applies them again, so
+     * {@link Problems#wasApplied} has nothing, while the handlers ({@code prometheus$...}, renamed
+     * {@code handler$...$prometheus$...} by Mixin) are there.
+     */
+    static boolean hasHandlers(@NotNull Class<?> target) {
+        for (java.lang.reflect.Method method : target.getDeclaredMethods()) {
+            if (method.getName().contains("prometheus$")) return true;
+        }
+        return false;
     }
 
     /** The mixins in our config, fully qualified. */
