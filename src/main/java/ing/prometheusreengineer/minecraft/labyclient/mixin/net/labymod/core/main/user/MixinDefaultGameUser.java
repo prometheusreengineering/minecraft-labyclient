@@ -14,9 +14,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(value = DefaultGameUser.class, remap = false)
 public abstract class MixinDefaultGameUser {
-    /** On the render thread, once LabyMod applied a profile (or skipped it, while a change is pending). */
+    /**
+     * On the render thread, right after LabyMod replaced the data with a profile's: before it prepares the items and
+     * fires {@code UserUpdateDataEvent}, so the screens never draw the profile's version.
+     */
     @Inject(method = "updateUserData(Lnet/labymod/core/main/user/DefaultGameUserService;Lnet/labymod/core/main/user/GameUserData;)V",
-            at = @At("RETURN"))
+            at = @At(value = "INVOKE", shift = At.Shift.AFTER,
+                    target = "Lnet/labymod/core/main/user/GameUserData;setData(Lnet/labymod/core/main/user/GameUserData;Ljava/util/function/Consumer;)V"))
     private void prometheus$reapply(CallbackInfo ci) {
         try {
             Wardrobe.reapply((DefaultGameUser) (Object) this);

@@ -126,6 +126,26 @@ public final class Unlock {
         return added;
     }
 
+    /**
+     * The emote wheel: {@code base} (the saved or current order, without repeats), then every emote of {@code emotes}
+     * it lacks, in their order. LabyMod's wheel shows the list's first slots and a shop button past its end, so an
+     * emote missing from it can't be placed.
+     */
+    public static @NotNull List<Integer> wheel(@NotNull List<Integer> base, @NotNull List<Emote> emotes) {
+        Set<Integer> placed = new HashSet<>();
+        List<Integer> wheel = new ArrayList<>();
+        for (Integer id : base) if (id != null && placed.add(id)) wheel.add(id);
+        List<Emote> sorted = new ArrayList<>(emotes);
+        Collections.sort(sorted, new Comparator<Emote>() {
+            @Override
+            public int compare(Emote a, Emote b) {
+                return Integer.compare(a.getOrder(), b.getOrder());
+            }
+        });
+        for (Emote emote : sorted) if (placed.add(emote.getItemId())) wheel.add(emote.getItemId());
+        return wheel;
+    }
+
     /** Whether LabyConnect sent the emote as the account's own (rather than the patch adding it). */
     public static boolean owns(@NotNull List<Emote> emotes, int emoteItemId) {
         for (Emote emote : emotes) {

@@ -114,4 +114,14 @@ class UnlockTest {
         assertEquals(1, Unlock.ownedEmotes(emotes));
         assertTrue(Unlock.addEmotes(emotes, Arrays.asList(new Unlock.CatalogEmote(2, "two", false))).isEmpty());
     }
+
+    @Test
+    void theWheelKeepsItsOrderThenHasEveryOtherEmote() {
+        // LabyMod's wheel shows a shop button past the list's end: every emote must be in it to be placeable.
+        List<Emote> emotes = Arrays.asList(new Emote(-3, 2, "unlocked", 9, false), new Emote(70, 5, "owned", 1, false),
+                new Emote(71, 6, "owned too", 4, false));
+        assertEquals(Arrays.asList(6, 2, 5), Unlock.wheel(Arrays.asList(6, 2, 6), emotes), "saved order first, no repeats");
+        assertEquals(Arrays.asList(5, 6, 2), Unlock.wheel(new ArrayList<Integer>(), emotes), "then the emotes' own order");
+        assertEquals(Arrays.asList(99, 5, 6, 2), Unlock.wheel(Arrays.asList(99), emotes), "an id it doesn't know stays");
+    }
 }

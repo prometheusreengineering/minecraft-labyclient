@@ -97,7 +97,7 @@ class MixinAuditTest {
     void theInjectorsOfOurRealMixinsAreFound() throws IOException {
         // Merged nowhere, so every injector handler is reported, and nothing else (@Shadow, @Unique).
         String mixins = "ing.prometheusreengineer.minecraft.labyclient.mixin.net.labymod.core.";
-        assertEquals(Arrays.asList("prometheus$answer", "prometheus$ownedOrder", "prometheus$unlock"),
+        assertEquals(Arrays.asList("prometheus$answer", "prometheus$unlock"),
                 handlersOf(mixins + "labymodnet.MixinDefaultLabyModNetService"));
         assertEquals(Collections.singletonList("prometheus$reapply"), handlersOf(mixins + "main.user.MixinDefaultGameUser"));
         assertEquals(Arrays.asList("prometheus$play", "prometheus$refresh", "prometheus$stop"),
