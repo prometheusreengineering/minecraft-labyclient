@@ -62,8 +62,22 @@ public final class MixinAudit implements IMixinConfigPlugin {
         return true;
     }
 
+    /**
+     * Reports every target LabyMod loaded before Mixin read this config: Mixin can't change those, and only says so in
+     * the game's log ("loaded too early"), so the patch's own log names them too.
+     */
     @Override
-    public void acceptTargets(Set<String> myTargets, Set<String> otherTargets) {}
+    public void acceptTargets(Set<String> myTargets, Set<String> otherTargets) {
+        try {
+            for (String target : myTargets) {
+                if (Boolean.TRUE.equals(Exclusion.isLoaded(MixinAudit.class.getClassLoader(), target))) {
+                    Problems.report("mixins into " + target + " (labymod loaded it before prometheus)", null);
+                }
+            }
+        } catch (Throwable t) {
+            Problems.report("checking which targets labymod loaded early", t);
+        }
+    }
 
     @Override
     public List<String> getMixins() {

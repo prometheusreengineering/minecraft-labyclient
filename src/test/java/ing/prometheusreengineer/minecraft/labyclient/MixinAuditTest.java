@@ -100,8 +100,11 @@ class MixinAuditTest {
         assertEquals(Arrays.asList("prometheus$answer", "prometheus$unlock"),
                 handlersOf(mixins + "labymodnet.MixinDefaultLabyModNetService"));
         assertEquals(Collections.singletonList("prometheus$reapply"), handlersOf(mixins + "main.user.MixinDefaultGameUser"));
+        String screens = mixins + "client.gui.screen.activity.activities.";
         assertEquals(Arrays.asList("prometheus$play", "prometheus$refresh", "prometheus$stop"),
-                handlersOf(mixins + "main.user.shop.emote.MixinEmoteService"));
+                handlersOf(screens + "ingame.emote.MixinEmoteWheelOverlay"));
+        assertEquals(Collections.singletonList("prometheus$play"), handlersOf(screens + "palette.MixinEmoteSource"));
+        assertEquals(Collections.singletonList("prometheus$refresh"), handlersOf(screens + "labymod.child.player.MixinEmotesActivity"));
         assertEquals(Collections.singletonList("prometheus$refresh"), handlersOf(mixins + "main.user.shop.item.MixinCosmeticIndexService"));
     }
 

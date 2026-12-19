@@ -1,9 +1,11 @@
 package ing.prometheusreengineer.minecraft.labyclient.util;
 
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Field;
 import java.util.Collection;
+import java.util.Map;
 
 /**
  * LabyMod's class loader (LaunchWrapper's {@code LaunchClassLoader}, on Fabric, Forge and NeoForge alike) runs no
@@ -13,6 +15,7 @@ import java.util.Collection;
  */
 public final class Exclusion {
     static final String FIELD = "transformExclusionPrefixes";
+    static final String CACHE = "cachedClasses";
 
     private Exclusion() {}
 
@@ -47,5 +50,28 @@ public final class Exclusion {
             }
         }
         throw new IllegalStateException("no " + FIELD + " on " + start.getClass().getName() + " or its parents");
+    }
+
+    /**
+     * Whether {@code start} (or a parent) already loaded the class, read from LaunchClassLoader's
+     * {@code cachedClasses} without loading anything. A mixin target loaded before the config can't get its mixin.
+     *
+     * @return null when no loader from {@code start} up keeps that cache
+     */
+    public static @Nullable Boolean isLoaded(@NotNull ClassLoader start, @NotNull String className) {
+        for (ClassLoader loader = start; loader != null; loader = loader.getParent()) {
+            for (Class<?> type = loader.getClass(); type != null; type = type.getSuperclass()) {
+                try {
+                    Field field = type.getDeclaredField(CACHE);
+                    field.setAccessible(true);
+                    return ((Map<?, ?>) field.get(loader)).containsKey(className);
+                } catch (NoSuchFieldException next) {
+                    // a superclass, or a parent loader
+                } catch (Exception e) {
+                    return null;
+                }
+            }
+        }
+        return null;
     }
 }
