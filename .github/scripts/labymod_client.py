@@ -12,7 +12,7 @@
 
 <version> is a Minecraft version (1.8.9, 26.3), <loader> fabric, forge or neoforge. Everything lives in <dir>:
 launch.json (what fetch found), libraries/ (the class path: LabyMod's jar, its libraries, Minecraft's and the client),
-natives/, assets/ (Minecraft's asset index; LabyMod's own assets in assets/labymod), jre/ (Mojang's Java runtime for
+natives/, assets/ (Minecraft's assets but sounds and languages; LabyMod's own in assets/labymod), jre/ (Mojang's Java runtime for
 the version, as the launcher uses), addons/ (the loader addon and what it depends on) and game/, the game directory,
 whose labymod-neo/<loader>/<version>/mods/ is the loader's mods folder.
 
@@ -36,7 +36,8 @@ RELEASES = "https://releases.r2.labymod.net/api/v1"
 LAUNCHER_META = RELEASES + "/launcher/meta.json"
 ADDON_INDEX = "https://flintmc.net/api/client-store/get-index"
 ADDON_JAR = "https://flintmc.net/api/client-store/fetch-jar-by-hash/"
-ASSET_INDEXES = "https://piston-meta.mojang.com"
+ASSET_OBJECTS = "https://resources.download.minecraft.net"
+SKIPPED_ASSETS = ("minecraft/sounds/", "minecraft/lang/", "realms/lang/")
 USER_AGENT = "prometheus-labyclient-ci"
 CHANNEL = "production"
 # The launcher's names (its Fm/Im/Lm tables): the instance's loader, its addon, and its -Dnet.labymod.<x>-dir.
@@ -271,9 +272,18 @@ def fetch(version, loader, root):
     for namespace in wanted:
         jobs.append((ADDON_JAR + addons[namespace]["file_hash"], None, os.path.join(addon_dir, namespace + ".jar")))
 
-    # Minecraft's asset index only: the game starts without the sounds and textures it lists.
+    # Minecraft's assets but its sounds and languages (hundreds of MB, which the game starts without; English is in
+    # the client jar): Forge reads the title screen's panorama from them.
     index = vanilla["assetIndex"]
-    jobs.append((index["url"], index["sha1"], os.path.join(root, "assets", "indexes", index["id"] + ".json")))
+    index_file = save(index["url"], index["sha1"], os.path.join(root, "assets", "indexes", index["id"] + ".json"))
+    with open(index_file, encoding="utf-8") as source:
+        objects = json.load(source)["objects"]
+    for name, entry in objects.items():
+        if name.startswith(SKIPPED_ASSETS):
+            continue
+        digest = entry["hash"]
+        jobs.append(("%s/%s/%s" % (ASSET_OBJECTS, digest[:2], digest), digest,
+                     os.path.join(root, "assets", "objects", digest[:2], digest)))
     logging = vanilla.get("logging", {}).get("client", {}).get("file")
     if logging:
         jobs.append((logging["url"], logging["sha1"], os.path.join(root, "assets", "log_configs", logging["id"])))
