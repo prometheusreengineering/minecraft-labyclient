@@ -13,4 +13,7 @@ public final class Logs {
 
     /** Changes answered here instead of by LabyConnect: wearing, customizing, the emote wheel, playing emotes. */
     public static final Log REPLIES = Log.get("labyclient", "replies");
+
+    /** CI's check of the patch in a running game (SelfTest), only with -Dprometheus.labyclient.selftest. */
+    public static final Log SELFTEST = Log.get("labyclient", "selftest");
 }

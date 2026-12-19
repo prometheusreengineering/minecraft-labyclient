@@ -96,6 +96,13 @@
             <systemPath>${project.basedir}/lib/labylib-labyconnect.jar</systemPath>
         </dependency>
         <dependency>
+            <groupId>net.laby</groupId>
+            <artifactId>labyconnect-protocol</artifactId>
+            <version>latest-production</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/lib/labyconnect-protocol.jar</systemPath>
+        </dependency>
+        <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
             <version>5.10.3</version>

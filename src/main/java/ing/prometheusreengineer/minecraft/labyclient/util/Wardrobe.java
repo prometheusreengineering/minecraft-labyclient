@@ -95,6 +95,7 @@ public final class Wardrobe {
      * screen about to build), else queued after whatever LabyMod queued before.
      */
     public static void refresh(@NotNull final String catalog) {
+        SelfTest.start();
         Runnable refresh = new Runnable() {
             @Override
             public void run() {
@@ -250,6 +251,11 @@ public final class Wardrobe {
         playingLocally = true;
         Logs.REPLIES.info("emote %d (%s): played", emote.getId(), emote.getName());
         return true;
+    }
+
+    /** The last items LabyConnect sent, with the unlocked ones; null until it sends them. */
+    static @Nullable UserItems lastItems() {
+        return lastItems;
     }
 
     /** Whether an emote is one the patch unlocked (and LabyConnect would refuse to play). */
