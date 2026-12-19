@@ -1,0 +1,83 @@
+name: Bug report
+description: Something in Prometheus doesn't work, or breaks the game.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Bugs in LabyMod itself go to LabyMod, not here; check first that the problem goes away without
+        Prometheus.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the wardrobe
+        2. Equip ...
+        3. ...
+  - type: input
+    id: minecraft
+    attributes:
+      label: Minecraft version
+      placeholder: 26.3
+    validations:
+      required: true
+  - type: dropdown
+    id: loader
+    attributes:
+      label: Mod loader
+      options: [None (Laby Client only), Fabric, Forge, NeoForge]
+    validations:
+      required: true
+  - type: input
+    id: prometheus
+    attributes:
+      label: Prometheus loader version
+      description: From the name of the jar in your `mods` folder, e.g. `prometheus-2.0.2-minecraft.jar`. The loader keeps this patch up to date itself.
+      placeholder: 2.0.2
+    validations:
+      required: true
+  - type: input
+    id: labymod
+    attributes:
+      label: LabyMod version
+      description: Shown in LabyMod's settings, at the bottom of the main page, e.g. `51.5`.
+      placeholder: "51.5"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [Windows, macOS, Linux]
+  - type: input
+    id: launcher
+    attributes:
+      label: Launcher
+      placeholder: LabyMod launcher, ...
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        Attach `logs/labyclient.log` from the Prometheus folder (`%APPDATA%\.minecraft\prometheus` on Windows,
+        `~/Library/Application Support/prometheus` on macOS, `~/.local/share/prometheus` on Linux), and the game's
+        `logs/latest.log`. If the game crashed, add the crash report from `crash-reports/`.
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I'm on the latest Prometheus loader release.
+          required: true
+        - label: I searched the existing issues.
+          required: true

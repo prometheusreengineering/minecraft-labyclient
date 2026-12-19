@@ -1,0 +1,13 @@
+dependency-reduced-pom.xml
+*.iml
+
+target/
+.idea/
+
+**/.DS_Store
+
+# Nix
+.direnv/
+result
+result-*
+
