@@ -46,15 +46,15 @@ PLAYER = "Prometheus"
 
 
 def request(url):
-    for attempt in range(5):
+    for attempt in range(6):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": USER_AGENT}),
                                         timeout=120) as response:
                 return response.read()
         except OSError as error:
-            if attempt == 4:
+            if attempt == 5:
                 raise SystemExit("cannot download %s: %s" % (url, error))
-            time.sleep(5 * (attempt + 1))
+            time.sleep(10 * (attempt + 1))
 
 
 def download(url, sha1=None):
@@ -290,6 +290,21 @@ def fetch(version, loader, root):
 
     with ThreadPoolExecutor(16) as pool:
         list(pool.map(lambda job: save(*job), jobs))
+
+    # The Maven libraries the addons ask for, where LabyMod looks first (it downloads only what's missing there): at
+    # start it fetches them from Maven Central with no retry, which answers CI's runners with 429 at times.
+    libraries_dir = os.path.join(root, "game", "labymod-neo", "libraries")
+    maven = []
+    for namespace in wanted:
+        with zipfile.ZipFile(os.path.join(addon_dir, namespace + ".jar")) as archive:
+            for dependency in json.loads(archive.read("addon.json")).get("mavenDependencies", []):
+                path = "/".join(dependency["group"].split(".") + [dependency["name"], dependency["version"],
+                                "%s-%s.jar" % (dependency["name"], dependency["version"])])
+                url = dependency["repo"].rstrip("/") + "/" + path
+                maven.append((url, request(url + ".sha1").decode().split()[0],
+                              os.path.join(libraries_dir, *path.split("/"))))
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(lambda job: save(*job), maven))
 
     # Old versions' natives (LWJGL 2, jinput) are extracted to -Djava.library.path; new ones load from the class path.
     java_natives = os.path.join(natives, "java")
