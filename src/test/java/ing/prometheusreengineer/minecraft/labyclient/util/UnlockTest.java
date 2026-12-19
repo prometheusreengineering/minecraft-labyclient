@@ -127,8 +127,11 @@ class UnlockTest {
 
     @Test
     void labyModPlusGoesLastSoTheShownRankStays() {
-        assertEquals(Arrays.asList(0, Unlock.LABYMOD_PLUS), Unlock.withLabyModPlus(new ArrayList<Integer>()), "no groups: still shown as default");
-        assertEquals(Arrays.asList(5, 0, Unlock.LABYMOD_PLUS), Unlock.withLabyModPlus(Arrays.asList(5, 0)), "the first group is the rank shown");
+        assertEquals(Arrays.asList(Unlock.LABYMOD_PLUS), Unlock.withLabyModPlus(new ArrayList<Integer>()), "no groups: shown as LabyMod+");
+        assertEquals(Arrays.asList(Unlock.LABYMOD_PLUS, 0), Unlock.withLabyModPlus(Arrays.asList(0)), "ahead of the default group");
+        assertEquals(Arrays.asList(Unlock.LABYMOD_PLUS, -1), Unlock.withLabyModPlus(Arrays.asList(-1)), "ahead of the legacy group");
+        assertEquals(Arrays.asList(5, Unlock.LABYMOD_PLUS, 0), Unlock.withLabyModPlus(Arrays.asList(5, 0)), "a real rank stays the one shown");
+        assertEquals(Arrays.asList(9, Unlock.LABYMOD_PLUS), Unlock.withLabyModPlus(Arrays.asList(9)), "after every role");
         assertNull(Unlock.withLabyModPlus(Arrays.asList(5, Unlock.LABYMOD_PLUS)), "a subscriber's groups stay as they are");
     }
 }

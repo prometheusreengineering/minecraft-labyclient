@@ -161,7 +161,10 @@ public final class Wardrobe {
         List<GroupIdentifier> groups = new ArrayList<>();
         for (Integer id : plus) groups.add(id == null ? null : new GroupIdentifier(id));
         user.getUserData().setGroups(groups);
-        Logs.UNLOCK.info("labymod+: granted (groups %s)", plus);
+        // the rank shown is the first group, picked when the profile arrived (a profile push picks it again next)
+        Integer shown = plus.get(0);
+        user.setVisibleGroup(shown == null ? 0 : shown);
+        Logs.UNLOCK.info("labymod+: granted (groups %s, rank shown %s)", plus, shown);
     }
 
     /**

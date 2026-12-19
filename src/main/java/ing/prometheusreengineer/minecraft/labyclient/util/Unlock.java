@@ -150,17 +150,26 @@ public final class Unlock {
     public static final int LABYMOD_PLUS = 10;
 
     /**
-     * The player's groups with LabyMod+ among them, so {@code GameUserData.hasLabyModPlus()} answers true. LabyMod
-     * shows the first group as the player's rank (group 0, the default, when there's none), so LabyMod+ goes last, after
-     * a default group when the list is empty: the rank shown stays the account's own.
+     * The player's groups with LabyMod+ among them, so {@code GameUserData.hasLabyModPlus()} answers true and the
+     * LabyMod+ badge shows. LabyMod shows the first group as the player's rank, and LabyConnect lists groups by
+     * priority, where LabyMod+ (100) ranks below every other role laby.net/api/v3/roles has (VIP is 200, staff 600 and
+     * up) and above the default (0) and legacy (-1) groups. So LabyMod+ goes before the first of those, as it would for
+     * a subscriber: a real rank stays the one shown.
      *
      * @return null when the groups have LabyMod+ already
      */
     public static @Nullable List<Integer> withLabyModPlus(@NotNull List<Integer> groups) {
         if (groups.contains(LABYMOD_PLUS)) return null;
         List<Integer> plus = new ArrayList<>(groups);
-        if (plus.isEmpty()) plus.add(0);
-        plus.add(LABYMOD_PLUS);
+        int at = plus.size();
+        for (int i = 0; i < plus.size(); i++) {
+            Integer id = plus.get(i);
+            if (id == null || id <= 0) {
+                at = i;
+                break;
+            }
+        }
+        plus.add(at, LABYMOD_PLUS);
         return plus;
     }
 
