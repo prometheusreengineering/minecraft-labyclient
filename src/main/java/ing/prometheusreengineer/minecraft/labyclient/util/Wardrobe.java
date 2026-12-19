@@ -60,7 +60,6 @@ public final class Wardrobe {
     public static void unlock(@NotNull DefaultLabyModNetService net, @Nullable UserItems items) {
         service = net;
         if (items == null) return;
-        lastItems = items;
         if (!checked) {
             checked = true;
             MixinAudit.reportUnapplied();
@@ -87,6 +86,7 @@ public final class Wardrobe {
                 }
             }
         });
+        lastItems = items; // published complete, its render-thread work queued
     }
 
     /**
