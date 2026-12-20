@@ -119,18 +119,19 @@ public final class SelfTest {
     private static void write(final Cosmetic cosmetic, final DefaultGameUser user) throws Exception {
         final AtomicReference<ChangeResponse> worn = new AtomicReference<>();
         final CountDownLatch wornReply = new CountDownLatch(1);
-        onRenderThread(new Callable<Void>() {
+        boolean atOnce = onRenderThread(new Callable<Boolean>() {
             @Override
-            public Void call() {
+            public Boolean call() {
                 CosmeticToggler.apply(cosmetic, true, null);
                 CosmeticToggler.request(cosmetic, true, response -> {
                     worn.set(response);
                     wornReply.countDown();
                 });
-                return null;
+                // LabyMod sends toggles a second late; the patch answers an unlocked cosmetic's before request returns
+                Saves.Cosmetic saved = Saves.cosmetic(cosmetic.getItemId());
+                return saved != null && saved.enabled;
             }
         });
-        // The toggle is debounced for a second, as clicks in the wardrobe are.
         boolean wornAnswered = wornReply.await(30, TimeUnit.SECONDS);
         final AtomicReference<ChangeResponse> wheel = new AtomicReference<>();
         List<Integer> order = onRenderThread(new Callable<List<Integer>>() {
@@ -144,13 +145,13 @@ public final class SelfTest {
                 return emotes;
             }
         });
-        boolean accepted = wornAnswered && CosmeticToggler.isAccepted(worn.get()) && CosmeticToggler.isAccepted(wheel.get());
+        boolean accepted = atOnce && wornAnswered && CosmeticToggler.isAccepted(worn.get()) && CosmeticToggler.isAccepted(wheel.get());
         if (accepted) {
-            Logs.SELFTEST.info("self test: wore cosmetic %d and put emote %s first on the wheel, both accepted",
+            Logs.SELFTEST.info("self test: wore cosmetic %d at once and put emote %s first on the wheel, both accepted",
                     cosmetic.getItemId(), order.isEmpty() ? "none" : order.get(0));
         } else {
-            Logs.SELFTEST.warn("self test: wearing cosmetic %d (%s) or reordering the wheel (%s) wasn't accepted",
-                    cosmetic.getItemId(), wornAnswered ? worn.get() : "no reply", wheel.get());
+            Logs.SELFTEST.warn("self test: wearing cosmetic %d (%s, %s) or reordering the wheel (%s) wasn't accepted",
+                    cosmetic.getItemId(), atOnce ? "at once" : "not at once", wornAnswered ? worn.get() : "no reply", wheel.get());
         }
     }
 
