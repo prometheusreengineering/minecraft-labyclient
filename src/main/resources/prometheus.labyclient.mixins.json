@@ -8,7 +8,8 @@
         "net.labymod.core.labyconnect.session.MixinDefaultLabyConnectSession",
         "net.labymod.core.labymodnet.MixinDefaultLabyModNetService",
         "net.labymod.core.main.user.MixinDefaultGameUser",
-        "net.labymod.core.main.user.shop.item.MixinCosmeticIndexService"
+        "net.labymod.core.main.user.shop.item.MixinCosmeticIndexService",
+        "net.labymod.core.main.user.shop.item.metadata.util.MixinItemMetadataUtil"
     ],
     "injectors": {
         "defaultRequire": 0
