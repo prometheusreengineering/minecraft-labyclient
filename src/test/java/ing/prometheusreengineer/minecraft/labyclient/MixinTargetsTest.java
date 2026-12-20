@@ -73,7 +73,8 @@ class MixinTargetsTest {
                 pkg + "labyconnect.session.MixinDefaultLabyConnectSession",
                 pkg + "labymodnet.MixinDefaultLabyModNetService",
                 pkg + "main.user.MixinDefaultGameUser",
-                pkg + "main.user.shop.item.MixinCosmeticIndexService"),
+                pkg + "main.user.shop.item.MixinCosmeticIndexService",
+                pkg + "main.user.shop.item.metadata.util.MixinItemMetadataUtil"),
                 mixins);
     }
 
