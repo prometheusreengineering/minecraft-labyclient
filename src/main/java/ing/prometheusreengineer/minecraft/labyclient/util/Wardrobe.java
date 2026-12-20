@@ -7,6 +7,7 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import net.labymod.api.Laby;
 import net.labymod.api.client.entity.player.ClientPlayer;
 import net.labymod.api.user.GameUser;
+import net.labymod.api.util.Debounce;
 import net.labymod.api.util.ThreadSafe;
 import net.labymod.core.labymodnet.DefaultLabyModNetService;
 import net.labymod.core.labymodnet.event.LabyModNetRefreshEvent;
@@ -14,6 +15,7 @@ import net.labymod.core.labymodnet.data.EmoteOrderChangeRequestContent;
 import net.labymod.core.labymodnet.data.MultipleCosmeticRequestContent;
 import net.labymod.core.labymodnet.data.RequestContent;
 import net.labymod.core.labymodnet.data.SingleCosmeticRequestContent;
+import net.labymod.core.labymodnet.models.ChangeResponse;
 import net.labymod.core.labymodnet.models.Cosmetic;
 import net.labymod.core.labymodnet.models.Emote;
 import net.labymod.core.labymodnet.models.UserItems;
@@ -32,6 +34,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * What the mixins do, against LabyMod's running services. LabyMod keeps the player's items in
@@ -212,6 +215,44 @@ public final class Wardrobe {
             return true;
         }
         return false;
+    }
+
+    /**
+     * The wardrobe or the command palette wears or takes off a cosmetic: LabyMod already shows it, and sends it a
+     * second later ({@code CosmeticToggler.request}), so that clicks in between merge. An unlocked one is answered
+     * here, so it's sent at once instead, on this thread, and {@link #answer} saves it.
+     *
+     * @return whether it was sent, so LabyMod mustn't send it again
+     */
+    public static boolean toggleNow(@NotNull Cosmetic cosmetic, boolean enabled, @NotNull final Consumer<ChangeResponse> onResponse) {
+        if (!Unlock.isLocal(cosmetic.getId())) return false;
+        Debounce.cancel("cosmetic-toggle-debounce" + cosmetic.getId()); // LabyMod's id for it
+        LabyMod.references().labyModNetService().toggleCosmetic(cosmetic, enabled, new Consumer<ChangeResponse>() {
+            @Override
+            public void accept(final ChangeResponse response) {
+                Laby.labyAPI().minecraft().executeOnRenderThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        onResponse.accept(response);
+                    }
+                });
+            }
+        });
+        return true;
+    }
+
+    /**
+     * A cosmetic's options changed in the wardrobe: LabyMod already shows them, and sends them a second after the last
+     * change ({@code WidgetOption.debounce}), so that a slider's moves merge. An unlocked one's are sent at once
+     * instead, on this thread, and {@link #answer} saves them.
+     *
+     * @return whether {@code send} ran, so LabyMod mustn't schedule it
+     */
+    public static boolean sendOptionsNow(@Nullable Cosmetic cosmetic, @NotNull Runnable send) {
+        if (cosmetic == null || !Unlock.isLocal(cosmetic.getId())) return false;
+        Debounce.cancel("cosmetic-option-" + cosmetic.getItemId()); // LabyMod's id for it
+        send.run();
+        return true;
     }
 
     /** The player rearranged the emote wheel: saves it, unlocked emotes included. */

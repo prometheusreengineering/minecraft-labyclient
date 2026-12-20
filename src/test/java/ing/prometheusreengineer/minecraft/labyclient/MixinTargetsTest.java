@@ -71,7 +71,9 @@ class MixinTargetsTest {
         assertEquals(Arrays.asList(
                 pkg + "client.gui.screen.activity.activities.labymod.child.player.MixinEmotesActivity",
                 pkg + "labyconnect.session.MixinDefaultLabyConnectSession",
+                pkg + "labymodnet.MixinCosmeticToggler",
                 pkg + "labymodnet.MixinDefaultLabyModNetService",
+                pkg + "labymodnet.widgetoptions.MixinWidgetOption",
                 pkg + "main.user.MixinDefaultGameUser",
                 pkg + "main.user.shop.item.MixinCosmeticIndexService",
                 pkg + "main.user.shop.item.metadata.util.MixinItemMetadataUtil"),

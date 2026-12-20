@@ -59,7 +59,7 @@ COMMON = [
 WRITE = [
     ("wearing an unlocked cosmetic saved", r" cosmetic \d+ \(.*\): worn, saved"),
     ("reordering the emote wheel saved", r" emote wheel: \d+ emotes, saved"),
-    ("both changes accepted, as LabyConnect accepts them", r" self test: wore cosmetic \d+ and put emote \S+ first on the wheel, both accepted"),
+    ("both changes accepted, as LabyConnect accepts them, the toggle at once", r" self test: wore cosmetic \d+ at once and put emote \S+ first on the wheel, both accepted"),
     ("done", r" self test: write done"),
 ]
 READ = [
