@@ -109,6 +109,7 @@ public final class SelfTest {
         }
         if ("write".equals(mode)) {
             write(cosmetic, user);
+            Saves.flush(); // the check stops the game once this launch is done: the file must have it by then
         } else {
             read(cosmetic, user);
         }
