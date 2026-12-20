@@ -6,7 +6,7 @@
 
     <groupId>ing.prometheusreengineer.minecraft</groupId>
     <artifactId>prometheus</artifactId>
-    <version>1.0.0-labyclient</version>
+    <version>1.0.1-labyclient</version>
     <description>The Prometheus' patch for LabyMod (Laby Client).</description>
 
     <repositories>
