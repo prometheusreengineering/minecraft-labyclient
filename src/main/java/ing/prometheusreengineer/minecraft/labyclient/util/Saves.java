@@ -22,6 +22,11 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.ThreadFactory;
+import java.util.concurrent.TimeUnit;
 
 /**
  * What the player does with the items this patch unlocks, kept in {@code OS.getConfigFolder()/labyclient/wardrobe.json}.
@@ -30,6 +35,10 @@ import java.util.Map;
  * <p>
  * Plain types only (catalog ids, LabyMod's option strings), so it works without LabyMod's classes and the tests need
  * none.
+ * <p>
+ * A change is kept at once and written to the file on a thread of its own, so the render thread never waits for the
+ * disk: a slider or a color picker changes a cosmetic every frame it moves. Changes that come while a write is under
+ * way go into the next one, and the game's shutdown waits for the last.
  */
 public final class Saves {
     public static final Log log = Log.get("labyclient", "saves");
@@ -43,6 +52,26 @@ public final class Saves {
     /** The emote wheel (emote catalog ids, in slot order), once the player changed it; null until then. */
     private static @Nullable List<Integer> emoteWheel;
     private static boolean loaded;
+    /** Whether a write is queued that hasn't taken the state yet: a change then needs no write of its own. */
+    private static boolean writeQueued;
+
+    private static final ExecutorService writer = Executors.newSingleThreadExecutor(new ThreadFactory() {
+        @Override
+        public Thread newThread(Runnable task) {
+            Thread thread = new Thread(task, "Prometheus labyclient saves");
+            thread.setDaemon(true);
+            return thread;
+        }
+    });
+
+    static {
+        Runtime.getRuntime().addShutdownHook(new Thread(new Runnable() {
+            @Override
+            public void run() {
+                flush();
+            }
+        }, "Prometheus labyclient saves shutdown"));
+    }
 
     private Saves() {}
 
@@ -126,7 +155,48 @@ public final class Saves {
         }
     }
 
+    /** Queues a write of the current state, unless one is queued already. Called holding the lock. */
     private static void save() {
+        if (writeQueued) return;
+        writeQueued = true;
+        writer.execute(new Runnable() {
+            @Override
+            public void run() {
+                write();
+            }
+        });
+    }
+
+    private static void write() {
+        Path target;
+        String json;
+        synchronized (Saves.class) {
+            writeQueued = false;
+            target = file;
+            json = new GsonBuilder().setPrettyPrinting().create().toJson(toJson());
+        }
+        try {
+            Files.createDirectories(target.getParent());
+            AtomicFiles.writeString(target, json);
+        } catch (Throwable e) {
+            failed("could not save, the change lasts until the game closes", e);
+        }
+    }
+
+    /** Waits until every change so far is in the file (at most a few seconds: a stuck disk mustn't hang the game). */
+    static void flush() {
+        try {
+            Future<?> done = writer.submit(new Runnable() {
+                @Override
+                public void run() {}
+            });
+            done.get(5, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            log.warn("%s: the last changes may not be saved: %s", FILE, e.toString());
+        }
+    }
+
+    private static JsonObject toJson() {
         JsonObject root = new JsonObject();
         JsonObject all = new JsonObject();
         for (Map.Entry<Integer, Cosmetic> e : cosmetics.entrySet()) {
@@ -145,12 +215,7 @@ public final class Saves {
             for (Integer id : emoteWheel) wheel.add(id);
             root.add("emoteWheel", wheel);
         }
-        try {
-            Files.createDirectories(file.getParent());
-            AtomicFiles.writeString(file, new GsonBuilder().setPrettyPrinting().create().toJson(root));
-        } catch (Throwable e) {
-            failed("could not save, the change lasts until the game closes", e);
-        }
+        return root;
     }
 
     /**
@@ -169,12 +234,15 @@ public final class Saves {
                 || e instanceof NumberFormatException || e instanceof ClassCastException || e instanceof UnsupportedOperationException;
     }
 
-    /** Points at another file and forgets what was loaded; tests only. */
-    static synchronized void use(Path other) {
-        file = other;
-        cosmetics.clear();
-        emoteWheel = null;
-        loaded = false;
+    /** Points at another file and forgets what was loaded, once what's queued is written; tests only. */
+    static void use(Path other) {
+        flush();
+        synchronized (Saves.class) {
+            file = other;
+            cosmetics.clear();
+            emoteWheel = null;
+            loaded = false;
+        }
     }
 
     /** The file in use; tests only. */

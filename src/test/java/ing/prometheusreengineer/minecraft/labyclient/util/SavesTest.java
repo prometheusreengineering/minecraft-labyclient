@@ -68,6 +68,15 @@ class SavesTest {
     }
 
     @Test
+    void aChangeIsKeptAtOnceAndInTheFileOnceFlushed() throws IOException {
+        for (int i = 0; i < 100; i++) Saves.setData(12, new String[] {String.valueOf(i)}); // a slider being dragged
+        assertArrayEquals(new String[] {"99"}, Saves.cosmetic(12).data(), "kept before any write");
+        Saves.flush();
+        String json = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+        assertTrue(json.contains("\"99\""), json);
+    }
+
+    @Test
     void whatsReturnedCantChangeWhatsSaved() {
         String[] data = {"a"};
         Saves.setData(1, data);
