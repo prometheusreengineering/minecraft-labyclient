@@ -8,8 +8,8 @@ name: In game
 #
 # The games sign in to nothing: the player is a made-up offline account. LabyMod still opens its LabyConnect
 # connection, which stops at the sign-in, as for any offline player. Ownership comes over LabyConnect, so the patch's
-# self test (SelfTest.java) hands LabyMod the items packet LabyConnect sends an account that owns nothing, then makes a
-# player's changes; a second launch checks they were restored. No account, token or secret anywhere, so pull
+# self test (SelfTest.java) hands LabyMod the items packet of an account that owns one cosmetic and one emote, then makes
+# a player's changes; a second launch checks they were restored. No account, token or secret anywhere, so pull
 # requests, forks included, run it as is.
 #
 # Every game runs with the JaCoCo agent; the coverage job merges it with the unit tests'. Results reach the commit

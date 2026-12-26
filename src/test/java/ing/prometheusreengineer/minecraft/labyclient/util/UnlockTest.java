@@ -1,6 +1,9 @@
 package ing.prometheusreengineer.minecraft.labyclient.util;
 
 import net.labymod.core.labymodnet.models.Cosmetic;
+import net.labymod.core.labymodnet.models.CosmeticOption;
+import net.labymod.core.labymodnet.models.CosmeticOptionEntry;
+import net.labymod.core.labymodnet.models.CosmeticOptions;
 import net.labymod.core.labymodnet.models.Emote;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -92,6 +95,44 @@ class UnlockTest {
                 Arrays.asList(new Unlock.CatalogCosmetic(1, "plain", null, null, null, false)));
         assertArrayEquals(new String[0], added.get(0).getData());
         assertArrayEquals(new String[0], added.get(0).getOptions());
+    }
+
+    /** Adds a list of variants as LabyMod does with the ones LabyConnect sends. */
+    private static void variants(CosmeticOptions lists, String key, String... names) {
+        CosmeticOption list = new CosmeticOption();
+        for (String name : names) list.push(new CosmeticOptionEntry(key, name, "uuid of " + name));
+        lists.getMap().put(key, list);
+    }
+
+    @Test
+    void unlockedCosmeticsFindTheirVariantsByTheCatalogsOptionList() {
+        // Thought Cloud, as in LabyMod's catalog
+        String[] options = {"mojang_uuid", "texture", "rgb"};
+        String[] optionList = {"mojang_uuid", "1901_texture", "rgb"};
+        String[] data = {"player", "variant", "ffffff"};
+        List<Cosmetic> cosmetics = new ArrayList<>(Arrays.asList(owned(500, 7)));
+        Unlock.addCosmetics(cosmetics, Arrays.asList(
+                new Unlock.CatalogCosmetic(1901, "Thought Cloud", Unlock.optionNames(options, optionList), data, null, false),
+                new Unlock.CatalogCosmetic(1902, "one variant", new String[] {"1902_texture"}, new String[] {"a"}, null, false),
+                new Unlock.CatalogCosmetic(1903, "not sent", new String[] {"1903_texture"}, new String[] {"a"}, null, false),
+                catalog(12)));
+        assertArrayEquals(optionList, cosmetics.get(2).getOptions());
+
+        CosmeticOptions lists = new CosmeticOptions();
+        variants(lists, "1901_texture", "heart", "skin", "text");
+        variants(lists, "1902_texture", "only");
+        Unlock.Variants found = Unlock.variants(cosmetics, lists);
+        assertEquals(3, found.cosmetics, "neither the owned one nor the one without a variant option");
+        assertEquals(2, found.listed);
+        assertEquals(1, found.shown, "LabyMod hides a list of one");
+    }
+
+    @Test
+    void anOptionListThatDoesNotMatchTheOptionsIsIgnored() {
+        String[] options = {"texture", "rgb"};
+        assertSame(options, Unlock.optionNames(options, null));
+        assertSame(options, Unlock.optionNames(options, new String[] {"5_texture"}));
+        assertNull(Unlock.optionNames(null, new String[] {"5_texture"}));
     }
 
     @Test

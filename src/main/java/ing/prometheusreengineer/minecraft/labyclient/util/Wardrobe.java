@@ -17,6 +17,7 @@ import net.labymod.core.labymodnet.data.RequestContent;
 import net.labymod.core.labymodnet.data.SingleCosmeticRequestContent;
 import net.labymod.core.labymodnet.models.ChangeResponse;
 import net.labymod.core.labymodnet.models.Cosmetic;
+import net.labymod.core.labymodnet.models.CosmeticOptions;
 import net.labymod.core.labymodnet.models.Emote;
 import net.labymod.core.labymodnet.models.UserItems;
 import net.labymod.core.main.LabyMod;
@@ -60,7 +61,7 @@ public final class Wardrobe {
      * {@code handleUserItems} right after it stores them, holding the service's lock; LabyMod then sets the
      * cosmetics' default data and puts the worn ones on the client's game user, the unlocked ones included.
      */
-    public static void unlock(@NotNull DefaultLabyModNetService net, @Nullable UserItems items) {
+    public static void unlock(@NotNull final DefaultLabyModNetService net, @Nullable UserItems items) {
         service = net;
         if (items == null) return;
         if (!checked) {
@@ -86,6 +87,11 @@ public final class Wardrobe {
                     }
                 } catch (RuntimeException | LinkageError t) {
                     Problems.report("putting the unlocked emotes on the emote wheel", t);
+                }
+                try {
+                    logVariants(net, unlocked);
+                } catch (RuntimeException | LinkageError t) {
+                    Problems.report("counting the unlocked cosmetics' variants", t);
                 }
             }
         });
@@ -123,6 +129,7 @@ public final class Wardrobe {
                     Laby.fireEvent(new LabyModNetRefreshEvent()); // open wardrobe and emote screens list them now
                     Logs.UNLOCK.info("%s loaded: unlocked %d more cosmetics (%d worn) and %d more emotes",
                             catalog, addedCosmetics.size(), worn(addedCosmetics), addedEmotes.size());
+                    if (!addedCosmetics.isEmpty()) logVariants(net, items);
                 } catch (RuntimeException | LinkageError t) {
                     Problems.report("unlocking the " + catalog, t);
                 }
@@ -305,6 +312,23 @@ public final class Wardrobe {
         return items != null && !Unlock.owns(items.getEmotes(), emoteItemId);
     }
 
+    /**
+     * Logs how many unlocked cosmetics LabyConnect sent the variants of: they come from it only, so the wardrobe has no
+     * variant dropdown for the rest. Never call it from {@link #unlock} itself: LabyMod stores the lists after the
+     * items, before it lets go of the service's lock.
+     */
+    private static void logVariants(DefaultLabyModNetService net, UserItems items) {
+        CosmeticOptions lists;
+        synchronized (net) {
+            if (net.getUserItems() != items) return; // asked for again since: the next items log theirs
+            lists = net.getCosmeticOptions();
+        }
+        if (lists == null) return;
+        Unlock.Variants variants = Unlock.variants(new ArrayList<>(items.getCosmetics()), lists);
+        Logs.UNLOCK.info("variants: labyconnect sent %d option lists, for %d of the %d unlocked cosmetics with a variant option (%d with a choice)",
+                lists.getMap().size(), variants.listed, variants.cosmetics, variants.shown);
+    }
+
     private static int worn(List<Cosmetic> cosmetics) {
         int worn = 0;
         for (Cosmetic cosmetic : cosmetics) if (cosmetic.isEnabled()) worn++;
@@ -320,7 +344,8 @@ public final class Wardrobe {
         List<Unlock.CatalogCosmetic> catalog = new ArrayList<>();
         for (Int2ObjectMap.Entry<CosmeticDefinition> entry : users.cosmeticIndexService().getDefinitions().int2ObjectEntrySet()) {
             CosmeticDetails details = entry.getValue().details();
-            catalog.add(new Unlock.CatalogCosmetic(entry.getIntKey(), details.getName(), details.getOptions(),
+            catalog.add(new Unlock.CatalogCosmetic(entry.getIntKey(), details.getName(),
+                    Unlock.optionNames(details.getOptions(), details.getOptionList()),
                     details.getDefaultData(), details.getCategory(), details.isDraft()));
         }
         return catalog;

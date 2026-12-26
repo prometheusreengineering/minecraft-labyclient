@@ -1,6 +1,8 @@
 package ing.prometheusreengineer.minecraft.labyclient.util;
 
 import net.labymod.core.labymodnet.models.Cosmetic;
+import net.labymod.core.labymodnet.models.CosmeticOption;
+import net.labymod.core.labymodnet.models.CosmeticOptions;
 import net.labymod.core.labymodnet.models.Emote;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -64,6 +66,50 @@ public final class Unlock {
     /** Whether a user-item id is one of the patch's, i.e. the item is unlocked rather than owned. */
     public static boolean isLocal(int userItemId) {
         return userItemId < 0;
+    }
+
+    /**
+     * The option names an unlocked cosmetic gets: the catalog's {@code option_list}, which names the variant option per
+     * cosmetic ({@code 1901_texture}), as LabyMod looks its variants up by that name among the lists LabyConnect sends
+     * and leaves the dropdown out when there is none. The plain {@code options} ({@code texture}) stand in when the
+     * list doesn't match them one to one.
+     */
+    public static @Nullable String[] optionNames(@Nullable String[] options, @Nullable String[] optionList) {
+        return options != null && optionList != null && optionList.length == options.length ? optionList : options;
+    }
+
+    /** How many unlocked cosmetics have a variant option, and for how many LabyConnect sent the variants. */
+    public static final class Variants {
+        public final int cosmetics;
+        /** Those LabyConnect sent a list for. */
+        public final int listed;
+        /** Those whose list has a choice, so the wardrobe shows it. */
+        public final int shown;
+
+        Variants(int cosmetics, int listed, int shown) {
+            this.cosmetics = cosmetics;
+            this.listed = listed;
+            this.shown = shown;
+        }
+    }
+
+    /** Looks up the unlocked cosmetics' variants as LabyMod's wardrobe does. */
+    public static @NotNull Variants variants(@NotNull List<Cosmetic> cosmetics, @NotNull CosmeticOptions lists) {
+        int count = 0;
+        int listed = 0;
+        int shown = 0;
+        for (Cosmetic cosmetic : cosmetics) {
+            if (!isLocal(cosmetic.getId())) continue;
+            for (String name : cosmetic.getOptions()) {
+                if (name == null || !name.endsWith("texture")) continue;
+                count++;
+                CosmeticOption list = lists.getOptions(name);
+                if (list != null) listed++;
+                if (list != null && list.type() != CosmeticOption.Type.HIDDEN) shown++;
+                break;
+            }
+        }
+        return new Variants(count, listed, shown);
     }
 
     /**
