@@ -68,6 +68,7 @@ public final class Wardrobe {
         if (!checked) {
             checked = true;
             MixinAudit.reportUnapplied();
+            LegacyCosmetics.update();
         }
         int cosmetics = items.getCosmetics().size();
         int emotes = items.getEmotes().size();
