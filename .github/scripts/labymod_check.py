@@ -13,9 +13,9 @@ one test case each, in a test suite called <name>. With --coverage it fetches th
 never writes it on exit.
 
 With --run and --self-test it starts the game twice, with the patch's self test (SelfTest.java), which hands LabyMod
-the items LabyConnect sends an account that owns nothing: CI games sign in to nothing. The first launch
-(-Dprometheus.labyclient.selftest=write) wears an unlocked cosmetic and reorders the emote wheel through LabyMod's own
-code; the second (read), in the same folders, has to restore them. The second launch's output and coverage go next to
+the items LabyConnect sends an account that owns one cosmetic and one emote: CI games sign in to nothing. The first
+launch (-Dprometheus.labyclient.selftest=write) does what a player does in the wardrobe and on the emote wheel, through
+LabyMod's own code; the second (read), in the same folders, has to restore it. The second launch's output and coverage go next to
 the first's, with "-relaunch" in their names, its agent on the next port (the first's may not be free yet), and its
 checks are named "relaunch: ...". Each launch is judged on the lines it added to labyclient.log.
 
@@ -50,21 +50,36 @@ STARTED = [
     ("the core started the patch", r" patch: initialized on "),
     ("LabyMod's transform exclusion lifted", r" transform exclusion of net\.labymod\.core\.: lifted on "),
 ]
-UNLOCKED = r" user items: labyconnect sent 0 cosmetics and 0 emotes, unlocked ([1-9]\d*) cosmetics \((\d+) worn\) and ([1-9]\d*) emotes"
+UNLOCKED = r" user items: labyconnect sent 1 cosmetics and 1 emotes, unlocked ([1-9]\d*) cosmetics \((\d+) worn\) and ([1-9]\d*) emotes"
 COMMON = [
-    ("the self test handed LabyMod an account's items", r" self test: handed LabyMod the items of an account that owns nothing"),
+    ("the self test handed LabyMod an account's items", r" self test: handed LabyMod the items of an account that owns one cosmetic and one emote"),
     ("every cosmetic and emote unlocked", UNLOCKED),
+    ("the variants LabyConnect sent found", r" variants: labyconnect sent 1 option lists, for 1 of the \d+ unlocked cosmetics with a variant option \(1 with a choice\)"),
     ("LabyMod+ granted and shown", r" labymod\+: granted \(groups \[10(, 0)?\], rank shown 10\)"),
 ]
-WRITE = [
-    ("wearing an unlocked cosmetic saved", r" cosmetic \d+ \(.*\): worn, saved"),
-    ("reordering the emote wheel saved", r" emote wheel: \d+ emotes, saved"),
-    ("both changes accepted, as LabyConnect accepts them, the toggle at once", r" self test: wore cosmetic \d+ at once and put emote \S+ first on the wheel, both accepted"),
+# The steps SelfTest.java takes in each launch, by the names it logs them with.
+WRITE = [(name, r" self test: passed: %s$" % name) for name in (
+    "items a catalog loads late are unlocked",
+    "wearing a cosmetic",
+    "taking a cosmetic off",
+    "wearing a cosmetic with variants",
+    "wearing a cosmetic again",
+    "picking a variant",
+    "picking the player a cosmetic shows",
+    "rearranging the emote wheel",
+    "leaving owned items to LabyConnect",
+    "keeping everything through a profile push",
+)] + [
+    ("the texture of a cosmetic worn again reloaded", r" cosmetic \d+ \(.*\): put back on "),
+    ("the texture of a cosmetic showing another player reloaded", r" cosmetic \d+ \(.*\): shows another player's skin "),
     ("done", r" self test: write done"),
 ]
-READ = [
+READ = [(name, r" self test: passed: %s$" % name) for name in (
+    "the worn cosmetic is back, with its variant",
+    "the cosmetic taken off stays off",
+    "the emote wheel's order is back",
+)] + [
     ("the unlock wore the saved cosmetic", UNLOCKED.replace(r"\((\d+) worn\)", r"\(([1-9]\d*) worn\)")),
-    ("the saves restored", r" self test: saves restored "),
     ("done", r" self test: read done"),
 ]
 

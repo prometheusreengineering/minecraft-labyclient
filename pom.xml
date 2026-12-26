@@ -141,8 +141,8 @@
                 </configuration>
             </plugin>
             <!-- Unit test coverage: target/jacoco.exec, reported to target/site/jacoco (index.html, jacoco.csv).
-                 prepare-agent sets argLine, which surefire picks up. Mixin bodies only run in game, so they show as
-                 uncovered here. CI merges the Linux and Windows runs. -->
+                 prepare-agent sets argLine, which surefire picks up. Only the unit tests cover the mixins' own classes:
+                 in game, Mixin merges their bodies into LabyMod's. CI merges the Linux and Windows runs. -->
             <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
