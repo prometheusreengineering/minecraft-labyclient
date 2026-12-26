@@ -83,7 +83,7 @@ public final class GameChecks {
         if (!reached("LabyMod signed in to the recorded session", () -> Laby.labyAPI().labyConnect().isAuthenticated())) return;
         if (!reached("LabyConnect sent the player's items", () -> Wardrobe.lastItems() != null)) return;
         if (!settled()) {
-            Verity.fail("LabyMod's client user settled", "it kept changing for " + TIMEOUT_SECONDS + " seconds");
+            Verity.fail("LabyMod's client user and items settled", "it kept changing for " + TIMEOUT_SECONDS + " seconds");
             return;
         }
         // The unlock's own render-thread work (LabyMod+, the wheel) runs before anything queued after it.
@@ -319,9 +319,9 @@ public final class GameChecks {
     }
 
     /**
-     * Waits until LabyMod's game user service has started and kept the same client user for a while. While LabyMod
-     * starts, its services reload and drop the client user for a new one, which has none of what the patch put on the
-     * old one until the next profile push.
+     * Waits until LabyMod's game user service has started, and kept the same client user and items for a while. While
+     * LabyMod starts, its services reload and drop the client user for a new one, which has none of what the patch put
+     * on the old one until the next profile push. LabyMod also asks for the items again, and has none until they come.
      */
     private static boolean settled() throws Exception {
         final DefaultGameUserService users = (DefaultGameUserService) LabyMod.references().gameUserService();
@@ -332,13 +332,17 @@ public final class GameChecks {
             }
         })) return false;
         long deadline = System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(TIMEOUT_SECONDS);
+        DefaultLabyModNetService service = (DefaultLabyModNetService) LabyMod.references().labyModNetService();
         Object user = clientUser();
+        Object items = service.getUserItems();
         long since = System.currentTimeMillis();
         while (System.currentTimeMillis() < deadline) {
             Thread.sleep(500);
-            Object now = clientUser();
-            if (now != user) {
-                user = now;
+            Object nowUser = clientUser();
+            Object nowItems = service.getUserItems();
+            if (nowUser != user || nowItems != items || nowItems == null || service.getCosmeticOptions() == null) {
+                user = nowUser;
+                items = nowItems;
                 since = System.currentTimeMillis();
             } else if (System.currentTimeMillis() - since >= STABLE_MILLIS) {
                 return true;
