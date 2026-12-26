@@ -24,9 +24,12 @@ mvn -B package
 `target/site/jacoco`. Among the tests, `MixinTargetsTest` checks every mixin target against LabyMod's bytecode; LabyMod
 ships one jar for every Minecraft version, so that covers them all.
 
-CI runs the unit tests on Linux and Windows on every pull request, and daily against LabyMod's latest build. The Tests
-and Coverage checks on the pull request show the results, and the Coverage check marks the lines your change added
-that nothing ran. Nothing starts the game in CI yet.
+On every pull request, CI also starts the patch in game, with the latest LabyMod, on every Minecraft version and loader
+it ships, on Linux and Windows ([Verity](https://github.com/prometheusreengineering/verity)). The games play signed in
+to a recorded session of LabyMod's real server
+([minecraft-labyclient-data](https://github.com/prometheusreengineering/minecraft-labyclient-data)), so pull requests
+from forks run it too. The Tests, Games and Coverage checks on the pull request show the results, and the Coverage check
+marks the lines your change added that nothing ran.
 
 ### Running it in game
 

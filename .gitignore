@@ -11,3 +11,13 @@ target/
 result
 result-*
 
+
+# Verity reports
+verity-report/
+# the loader and its folder, LabyMod and the replay, for local Verity runs (.github/scripts/verity_profile.py)
+/loader/
+/loader-src/
+/lib-src/
+/prometheus/
+/laby/
+/replay/
