@@ -4,6 +4,7 @@ import ing.prometheusreengineer.minecraft.labyclient.Logs;
 import ing.prometheusreengineer.minecraft.labyclient.MixinAudit;
 import ing.prometheusreengineer.minecraft.labyclient.Problems;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import ing.prometheusreengineer.minecraft.labyclient.verity.GameChecks;
 import net.labymod.api.Laby;
 import net.labymod.api.client.entity.player.ClientPlayer;
 import net.labymod.api.user.GameUser;
@@ -104,7 +105,7 @@ public final class Wardrobe {
      * screen about to build), else queued after whatever LabyMod queued before.
      */
     public static void refresh(@NotNull final String catalog) {
-        SelfTest.start();
+        GameChecks.start();
         Runnable refresh = new Runnable() {
             @Override
             public void run() {
@@ -302,7 +303,7 @@ public final class Wardrobe {
     }
 
     /** The last items LabyConnect sent, with the unlocked ones; null until it sends them. */
-    static @Nullable UserItems lastItems() {
+    public static @Nullable UserItems lastItems() {
         return lastItems;
     }
 

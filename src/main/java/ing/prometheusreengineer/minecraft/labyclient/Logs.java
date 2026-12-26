@@ -16,7 +16,4 @@ public final class Logs {
 
     /** Textures of worn cosmetics the patch has LabyMod load again (Retexture). */
     public static final Log TEXTURES = Log.get("labyclient", "textures");
-
-    /** CI's check of the patch in a running game (SelfTest), only with -Dprometheus.labyclient.selftest. */
-    public static final Log SELFTEST = Log.get("labyclient", "selftest");
 }
