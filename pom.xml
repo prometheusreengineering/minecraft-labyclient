@@ -88,6 +88,28 @@
             <scope>system</scope>
             <systemPath>${project.basedir}/lib/labylib-cosmetics.jar</systemPath>
         </dependency>
+        <!-- What labylib-cosmetics reads LabyMod's index with. -->
+        <dependency>
+            <groupId>net.laby</groupId>
+            <artifactId>labylib-bedrock</artifactId>
+            <version>latest-production</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/lib/labylib-bedrock.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>net.laby</groupId>
+            <artifactId>labylib-core</artifactId>
+            <version>latest-production</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/lib/labylib-core.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>net.laby</groupId>
+            <artifactId>labylib-http-validation</artifactId>
+            <version>latest-production</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/lib/labylib-http-validation.jar</systemPath>
+        </dependency>
         <dependency>
             <groupId>net.laby</groupId>
             <artifactId>labylib-labyconnect</artifactId>
@@ -167,8 +189,10 @@
     </build>
 
     <properties>
-        <!-- Java 8's API, as every Prometheus patch; LabyMod itself needs Java 17 or later. -->
-        <maven.compiler.release>8</maven.compiler.release>
+        <!-- Java 8's language and bytecode, as every Prometheus patch. Not maven.compiler.release, which also hides the
+             classes Java 8 lacks: LabyMod, which needs Java 21, has records. -->
+        <maven.compiler.source>8</maven.compiler.source>
+        <maven.compiler.target>8</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 </project>

@@ -103,7 +103,7 @@ class MixinAuditTest {
         String screens = mixins + "client.gui.screen.activity.activities.";
         assertEquals(Collections.singletonList("prometheus$playEmote"), handlersOf(mixins + "labyconnect.session.MixinDefaultLabyConnectSession"));
         assertEquals(Collections.singletonList("prometheus$refresh"), handlersOf(screens + "labymod.child.player.MixinEmotesActivity"));
-        assertEquals(Collections.singletonList("prometheus$refresh"), handlersOf(mixins + "main.user.shop.item.MixinCosmeticIndexService"));
+        assertEquals(Arrays.asList("prometheus$keepLegacy", "prometheus$refresh"), handlersOf(mixins + "main.user.shop.item.MixinCosmeticIndexService"));
     }
 
     private static List<String> handlersOf(String mixinName) throws IOException {

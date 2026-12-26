@@ -38,7 +38,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Every mixin handler, called the way LabyMod would once Mixin has merged it. Changes to owned items must reach
  * LabyConnect and changes to unlocked ones mustn't, and since LabyMod isn't running here, whatever needs it fails: a
- * handler must report that ({@link Problems}), never throw. What they do in a running LabyMod is SelfTest's to check.
+ * handler must report that ({@link Problems}), never throw. What they do in a running LabyMod is GameChecks' to check.
  */
 class MixinHandlersTest {
     /** A catalog id no other test saves. */
@@ -182,9 +182,10 @@ class MixinHandlersTest {
         call(null, MixinItemMetadataUtil.class, "prometheus$afterUpdate", null, null, true, null, null, info());
         call(new MixinCosmeticIndexService() {}, MixinCosmeticIndexService.class, "prometheus$refresh", info());
         call(new MixinEmotesActivity() {}, MixinEmotesActivity.class, "prometheus$refresh", info());
+        call(new MixinCosmeticIndexService() {}, MixinCosmeticIndexService.class, "prometheus$keepLegacy", (Object) null);
         assertEquals(Arrays.asList("wearing a cosmetic at once", "saving a cosmetic's options at once",
                 "putting the unlocked cosmetics back on", "unlocking the cosmetic catalog",
-                "unlocking the emote catalog"), Problems.all());
+                "unlocking the emote catalog", "keeping the cosmetics labymod no longer lists"), Problems.all());
     }
 
     // ---- helpers
