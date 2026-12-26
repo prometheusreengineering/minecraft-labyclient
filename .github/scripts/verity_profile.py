@@ -6,7 +6,7 @@
 Run from the repository root, with target/ (the patch), loader/ (stage 0, the core and patches.json) and replay/
 (minecraft-labyclient-data's snapshot) from the build job already downloaded. The targets are the snapshot's
 labymod_client.py's (1.21.8-fabric), all of them by default. The ones named are also downloaded, into laby/, with
-labyclient-replay.jar put first on their class path: a test job names the ones it runs, and planning needs none.
+labyclient-redirect.jar put first on their class path: a test job names the ones it runs, and planning needs none.
 
 The game only gets stage 0 (verity.json's mods); the core and the patch come from the paths below, as
 -Dprometheus.core.path and -Dprometheus.patch.minecraft-labyclient.path, and the core reads patches.json from the
@@ -40,12 +40,12 @@ def labymod_client(*arguments):
 
 def fetch(targets):
     print(labymod_client("fetch", "laby", *targets), end="")
-    shutil.copy("replay/labyclient-replay.jar", "laby/labyclient-replay.jar")
+    shutil.copy("replay/labyclient-redirect.jar", "laby/labyclient-redirect.jar")
     for target in targets:
         path = "laby/%s.json" % target
         with open(path, encoding="utf-8") as source:
             client = json.load(source)
-        client["classpath"].insert(0, "labyclient-replay.jar")
+        client["classpath"].insert(0, "labyclient-redirect.jar")
         with open(path, "w", encoding="utf-8") as out:
             json.dump(client, out, indent=1)
 

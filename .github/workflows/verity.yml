@@ -427,12 +427,12 @@ jobs:
         run: |
           py=python3; [ "$RUNNER_OS" = Windows ] && py=python
           "$py" -I .github/scripts/verity_profile.py ${TARGETS//,/ }
-      # labyclient-replay runs on Java 21 or later.
+      # labyclient-replay runs on Java 25.
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "25"
-      # On LabyConnect's port, which LabyMod's code fixes; the jar on the games' class path sends them there.
+      # On LabyConnect's port, which LabyMod's code fixes; labyclient-redirect.jar, on the games' class path, sends them there.
       - name: Start the recorded LabyConnect
         shell: bash
         run: |
