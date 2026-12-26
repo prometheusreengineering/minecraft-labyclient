@@ -87,7 +87,7 @@ jobs:
     steps:
       # The games' agent, and the CLI that fetches its data and makes the report.
       # Cached by version: Maven Central sometimes answers 404 or 429 to CI.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         id: jacoco
         with:
           path: jacoco/
@@ -298,7 +298,7 @@ jobs:
           done
           echo "missing=${missing# }" >> "$GITHUB_OUTPUT"
           echo "key=$ImageOS-$ImageVersion-$(echo $missing | tr ' ' '+')" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         if: runner.os == 'Linux' && steps.apt.outputs.missing != ''
         with:
           path: apt-debs
@@ -324,7 +324,7 @@ jobs:
       # Runners have no GPU: Mesa's software OpenGL (pal1000/mesa-dist-win), next to the game's java.exe, where
       # Windows looks for opengl32.dll first. Its x64 DLLs are cached by release, so a job downloads them only when a
       # release is new.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         if: runner.os == 'Windows'
         with:
           path: mesa-dlls
