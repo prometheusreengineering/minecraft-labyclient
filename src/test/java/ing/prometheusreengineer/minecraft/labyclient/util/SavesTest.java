@@ -100,6 +100,15 @@ class SavesTest {
     }
 
     @Test
+    void aChangeThatCannotBeWrittenLastsUntilTheGameCloses() throws IOException {
+        Files.createFile(file.getParent()); // a file where the folder goes
+        Saves.setEnabled(1, true);
+        Saves.flush();
+        assertTrue(Saves.cosmetic(1).enabled);
+        assertEquals(0, Files.size(file.getParent()), "left alone");
+    }
+
+    @Test
     void aValueOfTheWrongTypeStartsOver() throws IOException {
         Files.createDirectories(file.getParent());
         Files.write(file, "{\"cosmetics\":{\"x\":{\"enabled\":true}}}".getBytes(StandardCharsets.UTF_8));
