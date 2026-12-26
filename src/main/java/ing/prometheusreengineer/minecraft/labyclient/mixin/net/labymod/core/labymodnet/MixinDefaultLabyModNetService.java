@@ -51,6 +51,17 @@ public abstract class MixinDefaultLabyModNetService {
         }
     }
 
+    /** The items are in, and the lock is released: before LabyMod queues its own render-thread work for them. */
+    @Inject(method = "handleUserItems", at = @At(value = "INVOKE", ordinal = 1 /* 0 is for LabyConnect's errors */,
+            target = "Lnet/labymod/api/util/ThreadSafe;executeOnRenderThread(Ljava/lang/Runnable;)V"))
+    private void prometheus$show(CallbackInfo ci) {
+        try {
+            Wardrobe.show((DefaultLabyModNetService) (Object) this, userItems);
+        } catch (RuntimeException | LinkageError t) {
+            Problems.report("showing the unlocked items", t);
+        }
+    }
+
     /**
      * A change to an unlocked item, or to the emote wheel's order, is saved and answered as LabyConnect answers a
      * successful one, through LabyMod's own response handling, which applies it to the item and the player and runs

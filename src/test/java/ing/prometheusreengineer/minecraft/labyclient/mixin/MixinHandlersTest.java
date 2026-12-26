@@ -17,6 +17,7 @@ import net.labymod.core.labymodnet.data.EmoteOrderChangeRequestContent;
 import net.labymod.core.labymodnet.data.MultipleCosmeticRequestContent;
 import net.labymod.core.labymodnet.data.RequestContent;
 import net.labymod.core.labymodnet.data.SingleCosmeticRequestContent;
+import net.labymod.core.labymodnet.models.UserItems;
 import net.labymod.core.labymodnet.models.Cosmetic;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,6 +27,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
@@ -121,7 +123,10 @@ class MixinHandlersTest {
         Service service = new Service();
         assertFalse(service.answers(new EmoteOrderChangeRequestContent(new Int2IntOpenHashMap(), response -> {})), "left to LabyMod");
         call(service, MixinDefaultLabyModNetService.class, "prometheus$unlock", info());
-        assertEquals(Arrays.asList("answering a change locally", "unlocking the player's items"), Problems.all());
+        set(service, MixinDefaultLabyModNetService.class, "userItems", new UserItems(new ArrayList<>(), new ArrayList<>()));
+        call(service, MixinDefaultLabyModNetService.class, "prometheus$show", info());
+        assertEquals(Arrays.asList("answering a change locally", "unlocking the player's items", "showing the unlocked items"),
+                Problems.all());
     }
 
     // ---- MixinCosmeticToggler and MixinWidgetOption
