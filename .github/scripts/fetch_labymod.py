@@ -16,7 +16,8 @@ import urllib.request
 
 API = "https://releases.r2.labymod.net/api/v1"
 # The Laby libraries the patch compiles against, besides LabyMod's own jar.
-LIBRARIES = ["net.laby:labylib-cosmetics", "net.laby:labylib-labyconnect", "net.laby:labyconnect-protocol"]
+LIBRARIES = ["net.laby:labylib-cosmetics", "net.laby:labylib-bedrock", "net.laby:labylib-core",
+             "net.laby:labylib-http-validation", "net.laby:labylib-labyconnect", "net.laby:labyconnect-protocol"]
 USER_AGENT = "prometheus-labyclient-ci"
 
 

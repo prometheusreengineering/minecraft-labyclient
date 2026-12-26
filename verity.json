@@ -1,0 +1,17 @@
+{
+  "name": "prometheus-labyclient",
+  "description": "Every Minecraft version and loader LabyMod ships, each game started as LabyMod's launcher starts it, with only the Prometheus loader's stage 0 in its mods folder. Verity can't install LabyMod, so minecraft-labyclient-data's labymod_client.py downloads it, and .github/scripts/verity_profile.py writes the targets and points the loader at the core and this patch. The games run against minecraft-labyclient-data's recording of a signed-in session, which labyclient-replay plays back on loopback; the same jar, first on the games' class path, points play.laby.net there and nothing else. Each game starts twice in the same folders: the first makes a player's changes, the second checks they were saved.",
+  "targets": [],
+  "mods": [
+    { "path": "loader/prometheus-*-minecraft.jar", "match": "always" }
+  ],
+  "jvm": {
+    "memoryMb": 3072,
+    "args": [
+      "-XX:TieredStopAtLevel=1",
+      "-XX:+UseSerialGC"
+    ]
+  },
+  "display": { "mode": "headless" },
+  "test": { "startupTimeoutSec": 600, "timeoutSec": 900, "launches": 2 }
+}

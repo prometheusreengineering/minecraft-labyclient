@@ -17,6 +17,7 @@ import net.labymod.core.labymodnet.data.EmoteOrderChangeRequestContent;
 import net.labymod.core.labymodnet.data.MultipleCosmeticRequestContent;
 import net.labymod.core.labymodnet.data.RequestContent;
 import net.labymod.core.labymodnet.data.SingleCosmeticRequestContent;
+import net.labymod.core.labymodnet.models.UserItems;
 import net.labymod.core.labymodnet.models.Cosmetic;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,6 +27,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
@@ -38,7 +40,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Every mixin handler, called the way LabyMod would once Mixin has merged it. Changes to owned items must reach
  * LabyConnect and changes to unlocked ones mustn't, and since LabyMod isn't running here, whatever needs it fails: a
- * handler must report that ({@link Problems}), never throw. What they do in a running LabyMod is SelfTest's to check.
+ * handler must report that ({@link Problems}), never throw. What they do in a running LabyMod is GameChecks' to check.
  */
 class MixinHandlersTest {
     /** A catalog id no other test saves. */
@@ -121,7 +123,10 @@ class MixinHandlersTest {
         Service service = new Service();
         assertFalse(service.answers(new EmoteOrderChangeRequestContent(new Int2IntOpenHashMap(), response -> {})), "left to LabyMod");
         call(service, MixinDefaultLabyModNetService.class, "prometheus$unlock", info());
-        assertEquals(Arrays.asList("answering a change locally", "unlocking the player's items"), Problems.all());
+        set(service, MixinDefaultLabyModNetService.class, "userItems", new UserItems(new ArrayList<>(), new ArrayList<>()));
+        call(service, MixinDefaultLabyModNetService.class, "prometheus$show", info());
+        assertEquals(Arrays.asList("answering a change locally", "unlocking the player's items", "showing the unlocked items"),
+                Problems.all());
     }
 
     // ---- MixinCosmeticToggler and MixinWidgetOption
@@ -182,9 +187,10 @@ class MixinHandlersTest {
         call(null, MixinItemMetadataUtil.class, "prometheus$afterUpdate", null, null, true, null, null, info());
         call(new MixinCosmeticIndexService() {}, MixinCosmeticIndexService.class, "prometheus$refresh", info());
         call(new MixinEmotesActivity() {}, MixinEmotesActivity.class, "prometheus$refresh", info());
+        call(new MixinCosmeticIndexService() {}, MixinCosmeticIndexService.class, "prometheus$keepLegacy", (Object) null);
         assertEquals(Arrays.asList("wearing a cosmetic at once", "saving a cosmetic's options at once",
                 "putting the unlocked cosmetics back on", "unlocking the cosmetic catalog",
-                "unlocking the emote catalog"), Problems.all());
+                "unlocking the emote catalog", "keeping the cosmetics labymod no longer lists"), Problems.all());
     }
 
     // ---- helpers

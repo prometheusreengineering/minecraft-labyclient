@@ -4,6 +4,7 @@ import ing.prometheusreengineer.minecraft.labyclient.Logs;
 import ing.prometheusreengineer.minecraft.labyclient.MixinAudit;
 import ing.prometheusreengineer.minecraft.labyclient.Problems;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import ing.prometheusreengineer.minecraft.labyclient.verity.GameChecks;
 import net.labymod.api.Laby;
 import net.labymod.api.client.entity.player.ClientPlayer;
 import net.labymod.api.user.GameUser;
@@ -67,6 +68,7 @@ public final class Wardrobe {
         if (!checked) {
             checked = true;
             MixinAudit.reportUnapplied();
+            LegacyCosmetics.update();
         }
         int cosmetics = items.getCosmetics().size();
         int emotes = items.getEmotes().size();
@@ -74,6 +76,15 @@ public final class Wardrobe {
         List<Emote> addedEmotes = Unlock.addEmotes(items.getEmotes(), emoteCatalog());
         Logs.UNLOCK.info("user items: labyconnect sent %d cosmetics and %d emotes, unlocked %d cosmetics (%d worn) and %d emotes",
                 cosmetics, emotes, addedCosmetics.size(), worn(addedCosmetics), addedEmotes.size());
+    }
+
+    /**
+     * Puts LabyMod+ and the unlocked emotes on the client's user, once {@code handleUserItems} has let go of the
+     * service's lock. Never queue render-thread work while holding it: up to 1.12.2, Minecraft holds its queue's lock
+     * while it runs the queue, so a task there that takes the service's lock would freeze the game.
+     */
+    public static void show(@NotNull final DefaultLabyModNetService net, @Nullable UserItems items) {
+        if (items == null) return;
         // Queued before LabyMod's own render-thread task for these items, which refreshes the screens.
         final UserItems unlocked = items;
         ThreadSafe.executeOnRenderThread(new Runnable() {
@@ -104,7 +115,7 @@ public final class Wardrobe {
      * screen about to build), else queued after whatever LabyMod queued before.
      */
     public static void refresh(@NotNull final String catalog) {
-        SelfTest.start();
+        GameChecks.start();
         Runnable refresh = new Runnable() {
             @Override
             public void run() {
@@ -302,7 +313,7 @@ public final class Wardrobe {
     }
 
     /** The last items LabyConnect sent, with the unlocked ones; null until it sends them. */
-    static @Nullable UserItems lastItems() {
+    public static @Nullable UserItems lastItems() {
         return lastItems;
     }
 

@@ -262,6 +262,20 @@ class MixinTargetsTest {
         assertTrue(stored, "handleUserItems no longer stores userItems");
     }
 
+    @Test
+    void theUnlockedItemsAreShownOnceTheNetServiceLetsGoOfItsLock() throws IOException {
+        // Queued while holding it, they deadlocked with a render-thread task that takes it (Minecraft up to 1.12.2).
+        List<Boolean> afterTheLock = new ArrayList<>();
+        for (MethodNode m : resolve(read("net.labymod.core.labymodnet.DefaultLabyModNetService"), "handleUserItems")) {
+            boolean released = false;
+            for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+                if (insn.getOpcode() == Opcodes.MONITOREXIT) released = true;
+                if (insn instanceof MethodInsnNode && ((MethodInsnNode) insn).name.equals("executeOnRenderThread")) afterTheLock.add(released);
+            }
+        }
+        assertEquals(Arrays.asList(false, true), afterTheLock, "the error's before the lock, the items' after it");
+    }
+
     /** Fully qualified names of the mixins listed in our config. */
     static List<String> mixinClasses(ClassLoader loader) throws IOException {
         try (InputStream in = loader.getResourceAsStream(CONFIG)) {

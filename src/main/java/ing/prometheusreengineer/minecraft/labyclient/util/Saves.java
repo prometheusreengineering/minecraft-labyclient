@@ -184,7 +184,7 @@ public final class Saves {
     }
 
     /** Waits until every change so far is in the file (at most a few seconds: a stuck disk mustn't hang the game). */
-    static void flush() {
+    public static void flush() {
         try {
             Future<?> done = writer.submit(new Runnable() {
                 @Override
